@@ -1,0 +1,247 @@
+'use client';
+
+import { useState } from 'react';
+import { Utensils, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
+
+const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
+const DIETS = ['veg', 'jain', 'eggetarian', 'nonveg'] as const;
+const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish', 'fish'];
+
+export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('register');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('Bengaluru');
+  const [diet, setDiet] = useState<(typeof DIETS)[number]>('veg');
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const [budget, setBudget] = useState(500);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggleAllergen = (a: string) => {
+    setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const payload =
+        mode === 'login'
+          ? { email, password }
+          : { email, password, name: name || undefined, city, diet, allergens, defaultBudget: budget };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? 'Authentication failed.');
+      } else {
+        onAuthenticated();
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-stone-50 to-amber-50/40 flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl grid md:grid-cols-2 rounded-2xl overflow-hidden border border-stone-200 bg-white shadow-xl shadow-stone-200/60">
+        {/* Left brand panel */}
+        <div className="bg-stone-900 text-white p-8 flex flex-col justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-orange-500/20 px-3 py-1 text-xs font-medium text-orange-300">
+              <Utensils className="h-3.5 w-3.5" /> Twiggy Genie
+            </div>
+            <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
+              Safe, smart food ordering across 6 Indian cities.
+            </h1>
+            <p className="mt-3 text-sm text-stone-300 leading-relaxed">
+              Ask in English or Hinglish. Genie enforces your diet, allergens, budget, and explicit
+              confirmation in code — over the exact same stateless MCP server used by Claude Desktop
+              and Cursor.
+            </p>
+          </div>
+
+          <div className="mt-8 space-y-3 text-xs text-stone-300">
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>Service-layer guardrails: allergens (including untagged fish), Jain/veg rules, ₹2,000 high-value confirmation &amp; single-use tokens.</span>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Sparkles className="h-4 w-4 text-orange-400 shrink-0 mt-0.5" />
+              <span>Transparent tool traces, live cart updates, voice ordering, shared group orders, and SSE order tracking.</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right auth form */}
+        <div className="p-6 sm:p-8">
+          <div className="flex rounded-xl bg-stone-100 p-1 mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+              }}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
+                mode === 'register' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'
+              }`}
+            >
+              Sign up
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
+                mode === 'login' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'
+              }`}
+            >
+              Log in
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-medium text-stone-600 mb-1">Name</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Aarav"
+                  className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Password</label>
+              <input
+                type="password"
+                required
+                minLength={mode === 'register' ? 8 : 1}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
+                className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+              />
+            </div>
+
+            {mode === 'register' && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">City</label>
+                    <select
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="w-full rounded-lg border border-stone-200 px-2.5 py-2 text-sm bg-white outline-none focus:border-orange-500"
+                    >
+                      {CITIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">Diet</label>
+                    <select
+                      value={diet}
+                      onChange={(e) => setDiet(e.target.value as (typeof DIETS)[number])}
+                      className="w-full rounded-lg border border-stone-200 px-2.5 py-2 text-sm bg-white outline-none focus:border-orange-500 capitalize"
+                    >
+                      {DIETS.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-stone-600 mb-1">
+                    Default budget (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={50}
+                    max={50000}
+                    value={budget}
+                    onChange={(e) => setBudget(Number(e.target.value) || 500)}
+                    className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-stone-600 mb-1.5">
+                    Allergens to block
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALLERGENS.map((a) => {
+                      const active = allergens.includes(a);
+                      return (
+                        <button
+                          key={a}
+                          type="button"
+                          onClick={() => toggleAllergen(a)}
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium border transition ${
+                            active
+                              ? 'border-red-300 bg-red-50 text-red-700'
+                              : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'
+                          }`}
+                        >
+                          {a.replace('_', ' ')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 transition disabled:opacity-60"
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {mode === 'login' ? 'Log in to Twiggy Genie' : 'Create account'}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
