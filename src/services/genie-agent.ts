@@ -1,0 +1,451 @@
+import { createMCPClient, type MCPClient } from '@ai-sdk/mcp';
+import { stepCountIs, streamText, type ModelMessage, type ToolSet } from 'ai';
+import type { ThreadConstraints, ToolTraceEntry } from '@/db/schema';
+import { HIGH_VALUE_THRESHOLD } from '@/lib/confirmation';
+import { buildGenieSystemPrompt } from '@/lib/genie-prompt';
+import { estimateLlmCostUsd, getLlmConfig } from '@/lib/llm';
+import {
+  isExplicitConfirmation,
+  isExplicitHighValueOrBudgetAck,
+} from '@/lib/safety';
+import { viewCart } from './commerce-service';
+import {
+  getThreadMessages,
+  recordAssistantMessage,
+  recordUserMessageAndTighten,
+} from './thread-service';
+import { getEffectiveSafety, getUserPreferenceMemory } from './user-service';
+
+export const MAX_AGENT_STEPS = 8;
+
+export function getAppBaseUrl(req?: Request): string {
+  if (req) {
+    try {
+      const url = new URL(req.url);
+      if (url.origin && url.origin !== 'null') return url.origin;
+    } catch {
+      // fall through
+    }
+  }
+  if (process.env.APP_BASE_URL?.trim()) {
+    return process.env.APP_BASE_URL.trim().replace(/\/+$/, '');
+  }
+  if (process.env.VERCEL_URL?.trim()) {
+    return `https://${process.env.VERCEL_URL.trim()}`;
+  }
+  return 'http://localhost:3000';
+}
+
+function summarizeToolOutput(toolName: string, rawOutput: unknown): {
+  summary: string;
+  isError: boolean;
+  parsed: unknown;
+} {
+  if (rawOutput === null || rawOutput === undefined) {
+    return { summary: 'No output', isError: false, parsed: null };
+  }
+
+  let parsed: unknown = rawOutput;
+  let isError = false;
+
+  // MCP tool results wrap { content: [{ type: 'text', text }], structuredContent, isError }
+  if (typeof rawOutput === 'object') {
+    const obj = rawOutput as Record<string, unknown>;
+    if (obj.isError === true) isError = true;
+    if (obj.structuredContent && typeof obj.structuredContent === 'object') {
+      parsed = obj.structuredContent;
+    } else if (Array.isArray(obj.content)) {
+      const textItem = obj.content.find(
+        (c): c is { type: string; text: string } =>
+          typeof c === 'object' &&
+          c !== null &&
+          (c as Record<string, unknown>).type === 'text' &&
+          typeof (c as Record<string, unknown>).text === 'string'
+      );
+      if (textItem) {
+        try {
+          parsed = JSON.parse(textItem.text);
+        } catch {
+          parsed = textItem.text;
+        }
+      }
+    }
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    const p = parsed as Record<string, unknown>;
+    if (typeof p.error === 'string') {
+      isError = true;
+      return {
+        summary: `${p.error}: ${String(p.message ?? '')}`.slice(0, 180),
+        isError,
+        parsed,
+      };
+    }
+
+    switch (toolName) {
+      case 'search_restaurants':
+        return {
+          summary: `${p.restaurant_count ?? 0} restaurants, ${p.dish_count ?? 0} safe dishes${p.note ? ` — ${String(p.note).slice(0, 70)}` : ''}`,
+          isError,
+          parsed,
+        };
+      case 'get_menu':
+        return {
+          summary: `${p.name ?? p.restaurant_id}: ${Array.isArray(p.dishes) ? p.dishes.length : 0} dishes (${p.is_open_now ? 'open' : 'closed'})`,
+          isError,
+          parsed,
+        };
+      case 'add_to_cart':
+      case 'view_cart':
+        return {
+          summary: `${p.item_count ?? 0} item(s), total ₹${p.total ?? 0}${p.eta_minutes ? `, ETA ${p.eta_minutes}m` : ''}`,
+          isError,
+          parsed,
+        };
+      case 'preview_order':
+        return {
+          summary: `status=${p.status}, total ₹${p.total ?? 0}, ETA ${p.eta_minutes ?? '?'}m${p.confirmation_id ? ' (confirmation issued)' : ''}`,
+          isError,
+          parsed,
+        };
+      case 'place_order':
+        return {
+          summary: `Order ${p.order_id} placed (₹${p.total ?? 0}, ETA ${p.eta_minutes ?? '?'}m)`,
+          isError,
+          parsed,
+        };
+      case 'track_order':
+        return {
+          summary: `Order ${p.order_id}: ${p.status}`,
+          isError,
+          parsed,
+        };
+      case 'cancel_order':
+        return {
+          summary: `Order ${p.order_id}: ${p.status}`,
+          isError,
+          parsed,
+        };
+      default:
+        break;
+    }
+  }
+
+  const fallback = typeof parsed === 'string' ? parsed : JSON.stringify(parsed);
+  return { summary: fallback.slice(0, 160), isError, parsed };
+}
+
+export interface GenieEventCallbacks {
+  onTextDelta?: (delta: string) => void;
+  onToolTrace?: (trace: ToolTraceEntry) => void;
+  onCartUpdate?: (cart: unknown) => void;
+  onOrderPlaced?: (order: unknown) => void;
+  onPreviewShown?: (preview: unknown) => void;
+}
+
+export interface GenieTurnResult {
+  assistantText: string;
+  toolTraces: ToolTraceEntry[];
+  previewShown: ThreadConstraints['previewShown'];
+  orderPlaced: Record<string, unknown> | null;
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    estimatedCostUsd: number;
+  };
+  latencyMs: number;
+  provider: string;
+  modelName: string;
+  error?: string;
+}
+
+/**
+ * Executes a single Genie chat turn using the REAL stateless MCP server at /mcp
+ * authenticated with the user's bearer token.
+ *
+ * Hard confirmation gate enforced server-side BEFORE calling MCP place_order.
+ */
+export async function runGenieTurn(params: {
+  userId: string;
+  threadId: string;
+  userMessage: string;
+  bearerToken: string;
+  baseUrl: string;
+  callbacks?: GenieEventCallbacks;
+}): Promise<GenieTurnResult> {
+  const startedAt = Date.now();
+  const { userId, threadId, userMessage, bearerToken, baseUrl, callbacks } = params;
+
+  // 1. Persist user message and tighten thread safety constraints immediately
+  const recorded = await recordUserMessageAndTighten(userId, threadId, userMessage);
+  const { constraints, previousPreview } = recorded;
+
+  // 2. Load effective safety + past order preference memory
+  const { profile, effectiveDiet, effectiveAllergens, effectiveBudget } =
+    await getEffectiveSafety(userId, constraints);
+  const memory = await getUserPreferenceMemory(userId);
+  const favoriteSummary = memory.favoriteRestaurant
+    ? `Past orders: ${memory.totalOrders}; favorite: ${memory.favoriteRestaurant.name} (${memory.favoriteRestaurant.count}x); usual dishes: ${memory.topDishes.map((d) => d.name).join(', ')}.`
+    : null;
+
+  // 3. Build conversation history for the LLM (last 20 messages)
+  const historyRows = await getThreadMessages(userId, threadId);
+  const llmMessages: ModelMessage[] = historyRows.slice(-20).map((m) => ({
+    role: m.role === 'assistant' ? 'assistant' : 'user',
+    content: m.content,
+  }));
+
+  const systemPrompt = buildGenieSystemPrompt({
+    city: profile.city,
+    addressText: profile.addressText || `${profile.city} City Centre`,
+    effectiveDiet,
+    effectiveAllergens,
+    effectiveBudget,
+    favoriteSummary,
+    previewShownEarlier: Boolean(previousPreview),
+    pendingTotal: previousPreview?.total ?? null,
+  });
+
+  const toolTraces: ToolTraceEntry[] = [];
+  let latestPreviewInTurn: ThreadConstraints['previewShown'] = null;
+  let orderPlaced: Record<string, unknown> | null = null;
+  let assistantText = '';
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let provider = 'unknown';
+  let modelName = 'unknown';
+  let turnError: string | undefined;
+
+  let mcpClient: MCPClient | undefined;
+
+  try {
+    const llm = getLlmConfig();
+    provider = llm.provider;
+    modelName = llm.modelName;
+
+    // 4. Connect to the REAL MCP server at /mcp using the user's bearer token
+    mcpClient = await createMCPClient({
+      transport: {
+        type: 'http',
+        url: `${baseUrl.replace(/\/+$/, '')}/mcp`,
+        headers: {
+          Authorization: `Bearer ${bearerToken}`,
+          'x-twiggy-thread-id': threadId,
+        },
+      },
+    });
+
+    const rawTools = await mcpClient.tools();
+
+    // 5. Wrap every MCP tool to record traces, refresh cart, and ENFORCE the place_order confirmation gate in code
+    const wrappedTools: ToolSet = {};
+    for (const [name, toolDef] of Object.entries(rawTools)) {
+      const originalExecute = toolDef.execute;
+      if (!originalExecute) {
+        wrappedTools[name] = toolDef;
+        continue;
+      }
+
+      wrappedTools[name] = {
+        ...toolDef,
+        execute: async (input: unknown, options: Parameters<typeof originalExecute>[1]) => {
+          const t0 = Date.now();
+
+          // ---- HARD SERVER-SIDE CONFIRMATION GATE ----
+          if (name === 'place_order') {
+            const hasEarlierPreview = Boolean(previousPreview?.confirmationId);
+            const confirmed = isExplicitConfirmation(userMessage);
+            const highValueOk =
+              !previousPreview ||
+              previousPreview.total <= HIGH_VALUE_THRESHOLD ||
+              isExplicitHighValueOrBudgetAck(userMessage, previousPreview.total);
+
+            if (!hasEarlierPreview) {
+              const blocked = {
+                error: 'CONFIRMATION_REQUIRED',
+                message:
+                  'Genie server blocked place_order because no preview was shown in an earlier turn. Call preview_order, present items, total, ETA and allergen check, and wait for the user to confirm.',
+                next_action: 'Do NOT place the order yet. Present the preview and ask for "yes".',
+              };
+              const trace: ToolTraceEntry = {
+                toolName: name,
+                input,
+                outputSummary: 'BLOCKED: preview must be shown in an earlier turn',
+                output: blocked,
+                isError: true,
+                durationMs: Date.now() - t0,
+              };
+              toolTraces.push(trace);
+              callbacks?.onToolTrace?.(trace);
+              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
+            }
+
+            if (!confirmed || !highValueOk) {
+              const blocked = {
+                error: 'USER_CONFIRMATION_MISSING',
+                message:
+                  'Genie server blocked place_order because the user’s latest message is not an unambiguous confirmation (e.g. "yes", "haan", "confirm" without modifications).',
+                next_action: 'Ask the user for clear confirmation before calling place_order.',
+              };
+              const trace: ToolTraceEntry = {
+                toolName: name,
+                input,
+                outputSummary: 'BLOCKED: latest message is not explicit confirmation',
+                output: blocked,
+                isError: true,
+                durationMs: Date.now() - t0,
+              };
+              toolTraces.push(trace);
+              callbacks?.onToolTrace?.(trace);
+              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
+            }
+          }
+
+          let rawOut: unknown;
+          let callError = false;
+          try {
+            rawOut = await originalExecute(input as never, options);
+          } catch (err) {
+            callError = true;
+            rawOut = {
+              isError: true,
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    error: 'MCP_CALL_ERROR',
+                    message: err instanceof Error ? err.message : 'Tool call failed',
+                  }),
+                },
+              ],
+            };
+          }
+
+          const durationMs = Date.now() - t0;
+          const { summary, isError, parsed } = summarizeToolOutput(name, rawOut);
+          const trace: ToolTraceEntry = {
+            toolName: name,
+            input,
+            outputSummary: summary,
+            output: parsed,
+            isError: callError || isError,
+            durationMs,
+          };
+          toolTraces.push(trace);
+          callbacks?.onToolTrace?.(trace);
+
+          if (!trace.isError && parsed && typeof parsed === 'object') {
+            const p = parsed as Record<string, unknown>;
+            if (name === 'preview_order' && p.status === 'ready' && typeof p.confirmation_id === 'string') {
+              latestPreviewInTurn = {
+                confirmationId: p.confirmation_id,
+                total: Number(p.total ?? 0),
+                cartHash: '',
+                shownAtMessageIndex: recorded.messageCountBefore + 1,
+                shownAt: new Date().toISOString(),
+              };
+              callbacks?.onPreviewShown?.(p);
+            }
+            if (name === 'place_order' && typeof p.order_id === 'string') {
+              orderPlaced = p;
+              callbacks?.onOrderPlaced?.(p);
+            }
+            if (name === 'add_to_cart' || name === 'view_cart' || name === 'place_order') {
+              const updatedCart = await viewCart(userId, constraints).catch(() => null);
+              if (updatedCart) callbacks?.onCartUpdate?.(updatedCart);
+            }
+          }
+
+          return rawOut;
+        },
+      };
+    }
+
+    const result = streamText({
+      model: llm.model,
+      system: systemPrompt,
+      messages: llmMessages,
+      tools: wrappedTools,
+      stopWhen: stepCountIs(MAX_AGENT_STEPS),
+    });
+
+    for await (const delta of result.textStream) {
+      assistantText += delta;
+      callbacks?.onTextDelta?.(delta);
+    }
+
+    let usage = null;
+    try {
+      usage = await result.usage;
+    } catch {
+      usage = null;
+    }
+    if (usage) {
+      inputTokens = usage.inputTokens ?? 0;
+      outputTokens = usage.outputTokens ?? 0;
+    }
+
+    if (!assistantText.trim()) {
+      assistantText =
+        'I finished checking the menu, please tell me how you would like to proceed.';
+      callbacks?.onTextDelta?.(assistantText);
+    }
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : 'Unexpected agent error.';
+    const isRateLimit = /429|rate limit|quota|resource exhausted/i.test(rawMsg);
+    turnError = rawMsg;
+    assistantText = isRateLimit
+      ? 'The AI provider is temporarily rate-limited. Please wait a few seconds and try again — your cart and safety settings are still saved.'
+      : `Sorry, I hit an error while handling that request: ${rawMsg}`;
+    callbacks?.onTextDelta?.(assistantText);
+  } finally {
+    if (mcpClient) {
+      await mcpClient.close().catch(() => {});
+    }
+  }
+
+  const totalTokens = inputTokens + outputTokens;
+  const estimatedCostUsd = estimateLlmCostUsd(provider, modelName, inputTokens, outputTokens);
+  const latencyMs = Date.now() - startedAt;
+
+  // Persist previewShown patch (or clear it after order is placed)
+  const constraintsPatch: Partial<ThreadConstraints> = {};
+  const placedOrderRecord = orderPlaced as Record<string, unknown> | null;
+  if (placedOrderRecord && typeof placedOrderRecord.order_id === 'string') {
+    constraintsPatch.previewShown = null;
+    constraintsPatch.lastActiveOrderId = placedOrderRecord.order_id;
+  } else if (latestPreviewInTurn) {
+    constraintsPatch.previewShown = latestPreviewInTurn;
+  }
+
+  await recordAssistantMessage({
+    threadId,
+    content: assistantText,
+    toolTraces,
+    constraintsPatch: Object.keys(constraintsPatch).length > 0 ? constraintsPatch : undefined,
+    metadata: {
+      latencyMs,
+      provider,
+      modelName,
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      estimatedCostUsd,
+      ...(turnError ? { error: turnError } : {}),
+    },
+  });
+
+  return {
+    assistantText,
+    toolTraces,
+    previewShown: latestPreviewInTurn ?? (orderPlaced ? null : previousPreview),
+    orderPlaced,
+    usage: { inputTokens, outputTokens, totalTokens, estimatedCostUsd },
+    latencyMs,
+    provider,
+    modelName,
+    ...(turnError ? { error: turnError } : {}),
+  };
+}
