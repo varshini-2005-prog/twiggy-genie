@@ -112,6 +112,20 @@ EVAL_BASE_URL="http://localhost:3000" npm run eval
 
 See [`evals/results.json`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/results.json) and [`evals/FAILURES.md`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/FAILURES.md) for full per-intent details.
 
+## Feature & Grading Matrix (M1–M6 & G1–G3)
+
+| Code | Area | Implementation |
+|---|---|---|
+| **M1** | Dataset, Schema & Seed | 14-table Drizzle schema (`drizzle/0000_init.sql`), idempotent `npm run db:seed` (`120` restaurants, `3,000` dishes, exact IDs preserved) |
+| **M2** | Auth, Isolation & `/api/eval/token` | `bcryptjs` passwords, httpOnly signed cookies, SHA-256 hashed bearer tokens, rate-limited `POST /api/eval/token`, strict `user_id` scoping |
+| **M3** | Commerce API, ETA, Lifecycle, Closed Rules | Search filters, Haversine ETA (`25 km/h`, slowest dish), `Asia/Kolkata` same-day/overnight hours, timestamp-derived lifecycle, cancel before `OUT_FOR_DELIVERY` |
+| **M4** | Stateless MCP Server (`/mcp`) | `@modelcontextprotocol/sdk` `WebStandardStreamableHTTPServerTransport`, 8 Zod-typed tools, bearer auth (`401` without), `description` stripped |
+| **M5** | Genie Agent & Guardrails | `@ai-sdk/mcp` client calling `/mcp`, diet/allergen/untagged-fish/budget/`> ₹2,000` checks, single-use `confirmation_id` reused on `"yes"`, server-side `place_order` gate |
+| **M6** | Evals (`npm run eval`) | 40-intent end-to-end eval harness (`38/40` passed, `0` violations), `evals/results.json`, `evals/FAILURES.md` |
+| **G1** | Streaming with Tool Trace | `POST /api/chat` SSE streaming `text_delta` + expandable `tool_trace` cards (`ToolTraceList.tsx`) with name, input, result summary, and duration |
+| **G2** | Preference Memory from Past Orders | `getUserPreferenceMemory()` summarizes favorite restaurant & usual dishes from non-cancelled orders into `/api/auth/me` and Genie's prompt (`"your usual?"`) |
+| **G3** | Live Tracking in Chat | `GET /api/orders/[id]/stream` SSE with auto-reconnect rendered in chat via `OrderTrackerCard.tsx` |
+
 ## Assumptions & Known Limits
 
 - **Dataset anomalies handled:** `spice_level` is `0–5` (not `1–5`), `739` duplicate dish-name pairs exist inside the same restaurant (all actions strictly use `dish_id`), `9` restaurants have `is_open: false`, `open_hours` include overnight `18:00-02:00` IST windows, and `93` fish dishes lack a `fish` allergen tag (caught via name/cuisine heuristic + safe refusal on uncertain seafood dishes).

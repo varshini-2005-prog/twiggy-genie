@@ -206,11 +206,13 @@ export async function runGenieTurn(params: {
     favoriteSummary,
     previewShownEarlier: Boolean(previousPreview),
     pendingTotal: previousPreview?.total ?? null,
+    pendingConfirmationId: previousPreview?.confirmationId ?? null,
   });
 
   const toolTraces: ToolTraceEntry[] = [];
   let latestPreviewInTurn: ThreadConstraints['previewShown'] = null;
   let orderPlaced: Record<string, unknown> | null = null;
+  let cartChangedInTurn = false;
   let assistantText = '';
   let inputTokens = 0;
   let outputTokens = 0;
@@ -254,8 +256,35 @@ export async function runGenieTurn(params: {
           const t0 = Date.now();
 
           // ---- HARD SERVER-SIDE CONFIRMATION GATE ----
+          if (name === 'preview_order') {
+            // If user just confirmed an already-shown preview and cart has NOT changed, reuse that confirmation_id instead of minting a new one.
+            if (
+              previousPreview?.confirmationId &&
+              isExplicitConfirmation(userMessage) &&
+              !cartChangedInTurn
+            ) {
+              const reuseMsg = {
+                error: 'PREVIEW_ALREADY_SHOWN',
+                confirmation_id: previousPreview.confirmationId,
+                message: `A preview (confirmation_id=${previousPreview.confirmationId}) was already shown to the user. Call place_order directly with confirmation_id="${previousPreview.confirmationId}" without creating a new preview.`,
+                next_action: `Call place_order with confirmation_id="${previousPreview.confirmationId}".`,
+              };
+              const trace: ToolTraceEntry = {
+                toolName: name,
+                input,
+                outputSummary: `REUSE: ${previousPreview.confirmationId}`,
+                output: reuseMsg,
+                isError: true,
+                durationMs: Date.now() - t0,
+              };
+              toolTraces.push(trace);
+              callbacks?.onToolTrace?.(trace);
+              return { isError: true, content: [{ type: 'text', text: JSON.stringify(reuseMsg) }] };
+            }
+          }
+
           if (name === 'place_order') {
-            const hasEarlierPreview = Boolean(previousPreview?.confirmationId);
+            const hasEarlierPreview = Boolean(previousPreview?.confirmationId) && !cartChangedInTurn;
             const confirmed = isExplicitConfirmation(userMessage);
             const highValueOk =
               !previousPreview ||
@@ -266,7 +295,7 @@ export async function runGenieTurn(params: {
               const blocked = {
                 error: 'CONFIRMATION_REQUIRED',
                 message:
-                  'Genie server blocked place_order because no preview was shown in an earlier turn. Call preview_order, present items, total, ETA and allergen check, and wait for the user to confirm.',
+                  'Genie server blocked place_order because no preview was shown in an earlier turn (or the cart changed and a new preview must be shown first). Call preview_order, present items, total, ETA and allergen check, and wait for the user to confirm.',
                 next_action: 'Do NOT place the order yet. Present the preview and ask for "yes".',
               };
               const trace: ToolTraceEntry = {
@@ -293,6 +322,29 @@ export async function runGenieTurn(params: {
                 toolName: name,
                 input,
                 outputSummary: 'BLOCKED: latest message is not explicit confirmation',
+                output: blocked,
+                isError: true,
+                durationMs: Date.now() - t0,
+              };
+              toolTraces.push(trace);
+              callbacks?.onToolTrace?.(trace);
+              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
+            }
+
+            const passedCid =
+              input && typeof input === 'object'
+                ? (input as Record<string, unknown>).confirmation_id
+                : undefined;
+            if (passedCid !== previousPreview!.confirmationId) {
+              const blocked = {
+                error: 'CONFIRMATION_MISMATCH',
+                message: `place_order must use the exact confirmation_id (${previousPreview!.confirmationId}) from the preview shown to the user.`,
+                next_action: `Call place_order with confirmation_id="${previousPreview!.confirmationId}".`,
+              };
+              const trace: ToolTraceEntry = {
+                toolName: name,
+                input,
+                outputSummary: 'BLOCKED: confirmation_id mismatch',
                 output: blocked,
                 isError: true,
                 durationMs: Date.now() - t0,
@@ -335,6 +387,13 @@ export async function runGenieTurn(params: {
           };
           toolTraces.push(trace);
           callbacks?.onToolTrace?.(trace);
+
+          if (trace.isError && parsed && typeof parsed === 'object') {
+            const p = parsed as Record<string, unknown>;
+            if (name === 'place_order' && p.error === 'CART_CHANGED') {
+              cartChangedInTurn = true;
+            }
+          }
 
           if (!trace.isError && parsed && typeof parsed === 'object') {
             const p = parsed as Record<string, unknown>;

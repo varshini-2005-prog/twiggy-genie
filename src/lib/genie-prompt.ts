@@ -11,6 +11,7 @@ export function buildGenieSystemPrompt(params: {
   favoriteSummary?: string | null;
   previewShownEarlier?: boolean;
   pendingTotal?: number | null;
+  pendingConfirmationId?: string | null;
 }): string {
   const suggestion = getTimeOfDaySuggestion();
   const allergenText =
@@ -61,7 +62,9 @@ ORDERING & CONFIRMATION FLOW:
    - Allergen & diet check result (e.g. "Allergen check passed: veg, no peanut")
    Then STOP and WAIT for explicit user confirmation ("yes", "haan", "confirm").
 5. Call \`place_order\` ONLY when a preview was already shown in an earlier turn AND the user's latest message clearly confirms it (not "yes but change...").
-   - Current turn preview already shown earlier: ${params.previewShownEarlier ? 'YES' : 'NO'}${params.pendingTotal ? ` (pending total: ₹${params.pendingTotal})` : ''}.
+   - When the user confirms ("yes", "haan", "confirm") after a preview was shown, do NOT call \`preview_order\` again — call \`place_order\` directly using the EXACT \`confirmation_id\` from the preview the user already saw.
+   - Only call \`preview_order\` again if \`place_order\` reports \`CART_CHANGED\` (or cart/price/address changed), and then show the new preview and wait for a fresh "yes".
+   - Current turn preview already shown earlier: ${params.previewShownEarlier ? 'YES' : 'NO'}${params.pendingTotal ? ` (pending total: ₹${params.pendingTotal})` : ''}${params.pendingConfirmationId ? ` (pending confirmation_id: ${params.pendingConfirmationId})` : ''}.
 
 Keep responses concise, structured, and helpful.`;
 }

@@ -14,6 +14,7 @@ import {
 } from '@/services/commerce-service';
 import {
   createUserWithProfile,
+  getUserPreferenceMemory,
   updateUserProfile,
 } from '@/services/user-service';
 import {
@@ -356,5 +357,34 @@ describe('Auth isolation & service-layer guardrails (real Postgres)', () => {
     await expect(cancelOrder(user.userId, order.order_id)).rejects.toMatchObject({
       code: 'CANNOT_CANCEL',
     });
+  });
+
+  it('detects address change after preview and tracks G2 preference memory from past orders', async () => {
+    const user = await createUserWithProfile({
+      email: 'mem-addr@test.local',
+      password: 'Password123!',
+      city: 'Bengaluru',
+      diet: 'veg',
+      defaultBudget: 2000,
+    });
+
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 1, mode: 'set' });
+    const preview = await previewOrder(user.userId, { budget_override: false });
+
+    // Changing delivery address invalidates the preview hash
+    await updateUserProfile(user.userId, { addressText: 'Indiranagar 100ft Rd' });
+    await expect(placeOrder(user.userId, preview.confirmation_id!)).rejects.toMatchObject({
+      code: 'CART_CHANGED',
+    });
+
+    // Fresh preview with updated address -> place order -> G2 preference memory updates
+    const preview2 = await previewOrder(user.userId, { budget_override: false });
+    const placed = await placeOrder(user.userId, preview2.confirmation_id!);
+    expect(placed.status).toBe('PLACED');
+
+    const memory = await getUserPreferenceMemory(user.userId);
+    expect(memory.totalOrders).toBe(1);
+    expect(memory.favoriteRestaurant?.restaurant_id).toBe('R001');
+    expect(memory.topDishes[0]?.dish_id).toBe('D0001');
   });
 });
