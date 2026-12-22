@@ -109,7 +109,9 @@ async function readSseChat(
     if (evt === 'thread' && typeof payload.threadId === 'string') resolvedThreadId = payload.threadId;
     if (evt === 'text_delta' && typeof payload.delta === 'string') text += payload.delta;
     if (evt === 'tool_trace') traces.push(payload as unknown as TraceEntry);
-    if (evt === 'preview_shown') previewShown = payload;
+    if (evt === 'preview_shown' && payload.status === 'ready' && typeof payload.confirmation_id === 'string') {
+      previewShown = payload;
+    }
     if (evt === 'order_placed') orderPlaced = payload;
     if (evt === 'done') {
       if (payload.usage) usage = payload.usage as typeof usage;

@@ -25,6 +25,7 @@ import { AuthScreen } from './AuthScreen';
 import { CartPanel, type CartData } from './CartPanel';
 import { ToolTraceList, type ToolTrace } from './ToolTraceList';
 import { OrderTrackerCard } from './OrderTrackerCard';
+import { OrderPreviewCard, type PreviewCardData } from './OrderPreviewCard';
 
 interface Profile {
   userId: string;
@@ -47,6 +48,7 @@ interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
   toolTraces: ToolTrace[];
+  preview?: PreviewCardData | null;
   orderId?: string | null;
 }
 
@@ -124,11 +126,18 @@ export function GenieApp() {
     if (res.ok) {
       const data = await res.json();
       const loaded: ChatMsg[] = (data.messages ?? []).map(
-        (m: { id: string; role: 'user' | 'assistant'; content: string; toolTraces?: ToolTrace[] }) => ({
+        (m: {
+          id: string;
+          role: 'user' | 'assistant';
+          content: string;
+          toolTraces?: ToolTrace[];
+          metadata?: { preview?: PreviewCardData };
+        }) => ({
           id: m.id,
           role: m.role,
           content: m.content,
           toolTraces: m.toolTraces ?? [],
+          preview: m.metadata?.preview ?? null,
         })
       );
       setMessages(loaded);
@@ -303,6 +312,11 @@ export function GenieApp() {
             );
           } else if (eventName === 'cart_update') {
             setCart(payload as unknown as CartData);
+          } else if (eventName === 'preview_shown') {
+            const preview = payload as unknown as PreviewCardData;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === tempAssistantId ? { ...m, preview } : m))
+            );
           } else if (eventName === 'order_placed' && typeof payload.order_id === 'string') {
             const orderId = payload.order_id;
             setActiveOrderIds((prev) => (prev.includes(orderId) ? prev : [...prev, orderId]));
@@ -600,6 +614,14 @@ export function GenieApp() {
                       <span className="inline-flex items-center gap-1.5 text-stone-400 text-xs">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Thinking…
                       </span>
+                    )}
+                    {m.role === 'assistant' && m.preview && (
+                      <OrderPreviewCard
+                        preview={m.preview}
+                        disabled={sending}
+                        alreadyConfirmed={activeOrderIds.length > 0}
+                        onConfirm={() => sendMessage('yes')}
+                      />
                     )}
                   </div>
                 </div>

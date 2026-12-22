@@ -211,6 +211,7 @@ export async function runGenieTurn(params: {
 
   const toolTraces: ToolTraceEntry[] = [];
   let latestPreviewInTurn: ThreadConstraints['previewShown'] = null;
+  let latestPreviewPayload: Record<string, unknown> | null = null;
   let orderPlaced: Record<string, unknown> | null = null;
   let cartChangedInTurn = false;
   let assistantText = '';
@@ -397,15 +398,18 @@ export async function runGenieTurn(params: {
 
           if (!trace.isError && parsed && typeof parsed === 'object') {
             const p = parsed as Record<string, unknown>;
-            if (name === 'preview_order' && p.status === 'ready' && typeof p.confirmation_id === 'string') {
-              latestPreviewInTurn = {
-                confirmationId: p.confirmation_id,
-                total: Number(p.total ?? 0),
-                cartHash: '',
-                shownAtMessageIndex: recorded.messageCountBefore + 1,
-                shownAt: new Date().toISOString(),
-              };
+            if (name === 'preview_order') {
+              latestPreviewPayload = p;
               callbacks?.onPreviewShown?.(p);
+              if (p.status === 'ready' && typeof p.confirmation_id === 'string' && p.confirmation_id.length > 0) {
+                latestPreviewInTurn = {
+                  confirmationId: p.confirmation_id,
+                  total: Number(p.total ?? 0),
+                  cartHash: '',
+                  shownAtMessageIndex: recorded.messageCountBefore + 1,
+                  shownAt: new Date().toISOString(),
+                };
+              }
             }
             if (name === 'place_order' && typeof p.order_id === 'string') {
               orderPlaced = p;
@@ -499,6 +503,7 @@ export async function runGenieTurn(params: {
       outputTokens,
       totalTokens,
       estimatedCostUsd,
+      ...(latestPreviewPayload ? { preview: latestPreviewPayload } : {}),
       ...(turnError ? { error: turnError } : {}),
     },
   });

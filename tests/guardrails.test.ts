@@ -17,6 +17,7 @@ import {
   getUserPreferenceMemory,
   updateUserProfile,
 } from '@/services/user-service';
+import { isPreviewConfirmable, type PreviewCardData } from '@/components/OrderPreviewCard';
 import {
   addGroupOrderItem,
   createGroupOrder,
@@ -386,5 +387,33 @@ describe('Auth isolation & service-layer guardrails (real Postgres)', () => {
     expect(memory.totalOrders).toBe(1);
     expect(memory.favoriteRestaurant?.restaurant_id).toBe('R001');
     expect(memory.topDishes[0]?.dish_id).toBe('D0001');
+  });
+
+  it('preview card total equals sum of items & placed order total, and is confirmable only with confirmation_id', async () => {
+    const user = await createUserWithProfile({
+      email: 'preview-total@test.local',
+      password: 'Password123!',
+      city: 'Bengaluru',
+      diet: 'veg',
+      defaultBudget: 3000,
+    });
+
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 2, mode: 'set' });
+    const preview = await previewOrder(user.userId, { budget_override: false });
+    expect(isPreviewConfirmable(preview as PreviewCardData)).toBe(true);
+
+    // Displayed preview total MUST equal sum of line_totals and placed order total
+    const itemsSum = preview.items.reduce((sum, i) => sum + i.line_total, 0);
+    expect(preview.total).toBe(itemsSum);
+
+    const placed = await placeOrder(user.userId, preview.confirmation_id!);
+    expect(placed.total).toBe(preview.total);
+
+    // High-value preview without confirmation_id MUST NOT be confirmable
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 8, mode: 'set' });
+    const hvPreview = await previewOrder(user.userId, { budget_override: true });
+    expect(hvPreview.status).toBe('needs_high_value_ack');
+    expect(hvPreview.confirmation_id).toBeNull();
+    expect(isPreviewConfirmable(hvPreview as PreviewCardData)).toBe(false);
   });
 });
