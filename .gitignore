@@ -19,5 +19,8 @@ build/
 *.log
 npm-debug.log*
 tsconfig.tsbuildinfo
+# Vercel / Neon
 .vercel
+.neon
 coverage/
+.neon

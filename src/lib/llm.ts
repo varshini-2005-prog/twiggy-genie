@@ -41,7 +41,7 @@ export function getLlmConfig(): LlmConfig {
         status: 503,
       });
     }
-    const modelName = process.env.LLM_MODEL?.trim() || 'gemini-2.5-flash';
+    const modelName = process.env.LLM_MODEL?.trim() || 'gemini-3.5-flash-lite';
     const google = createGoogleGenerativeAI({
       apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     });

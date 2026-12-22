@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import { sql } from 'drizzle-orm';
 import { getDb, schema } from './index';
+
+dotenv.config({ path: '.env.local' });
+dotenv.config();
 
 interface RawRestaurant {
   id: string;

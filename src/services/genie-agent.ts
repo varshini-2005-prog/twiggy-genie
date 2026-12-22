@@ -371,9 +371,16 @@ export async function runGenieTurn(params: {
       stopWhen: stepCountIs(MAX_AGENT_STEPS),
     });
 
-    for await (const delta of result.textStream) {
-      assistantText += delta;
-      callbacks?.onTextDelta?.(delta);
+    for await (const part of result.fullStream) {
+      if (part.type === 'text-delta') {
+        assistantText += part.text;
+        callbacks?.onTextDelta?.(part.text);
+      } else if (part.type === 'error') {
+        const errObj = part.error;
+        throw errObj instanceof Error
+          ? errObj
+          : new Error(typeof errObj === 'string' ? errObj : JSON.stringify(errObj));
+      }
     }
 
     let usage = null;

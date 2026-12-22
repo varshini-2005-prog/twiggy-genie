@@ -98,9 +98,19 @@ Runs all 40 intents from `data/twiggy_genie_v1/intents.json` end-to-end against 
 EVAL_BASE_URL="http://localhost:3000" npm run eval
 ```
 
-### Eval Results
+### Eval Results (`gemini-3.5-flash-lite` + Neon Postgres, 40/40 intents)
 
-_Not yet run against a live LLM — requires `GOOGLE_GENERATIVE_AI_API_KEY` (or `GROQ_API_KEY`) and Neon `DATABASE_URL`. No numbers are invented._
+| Metric | Value |
+|---|---|
+| Intents run | `40` |
+| Passed | **`38 / 40` (`95.0%`)** |
+| Failed | `2` (#5 missing `"Paneer Biryani"` in Pune catalog; #21 transient Gemini high-demand error) |
+| Constraint violations (allergen, diet, budget, unconfirmed order) | **`0`** |
+| Average tool calls | `2.95` |
+| Latency (mean / p95) | `15,510 ms` / `33,754 ms` |
+| Total tokens / Est. cost | `311,059` / `$0.03241` |
+
+See [`evals/results.json`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/results.json) and [`evals/FAILURES.md`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/FAILURES.md) for full per-intent details.
 
 ## Assumptions & Known Limits
 
