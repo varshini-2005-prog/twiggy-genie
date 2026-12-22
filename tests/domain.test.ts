@@ -14,6 +14,7 @@ import {
   tightenDiet,
 } from '@/lib/safety';
 import { canCancelOrder, deriveOrderStatus } from '@/lib/lifecycle';
+import { evaluateGenieToolGate } from '@/services/genie-agent';
 
 afterEach(() => {
   setClockForTesting(null);
@@ -121,6 +122,21 @@ describe('Safety guardrails (diet, allergens, untagged fish)', () => {
     expect(extracted.diet).toBe('veg');
     expect(extracted.allergens).toEqual(['fish', 'peanut']);
     expect(extracted.budget).toBe(300);
+
+    // Required natural & Hinglish allergy phrases
+    expect(extractChatSafetyTightenings('I have a peanut allergy').allergens).toEqual(['peanut']);
+    expect(extractChatSafetyTightenings('nut allergy').allergens).toEqual(['peanut', 'tree_nut']);
+    expect(extractChatSafetyTightenings('I have a shellfish allergy').allergens).toEqual([
+      'shellfish',
+    ]);
+    expect(extractChatSafetyTightenings('mujhe peanut se allergy hai').allergens).toEqual([
+      'peanut',
+    ]);
+    expect(extractChatSafetyTightenings("I can't eat dairy").allergens).toEqual(['dairy']);
+    expect(extractChatSafetyTightenings('no nuts please').allergens).toEqual([
+      'peanut',
+      'tree_nut',
+    ]);
   });
 
   it('parses explicit confirmation and rejects modified confirmations', () => {
@@ -177,5 +193,115 @@ describe('Order lifecycle derivation', () => {
     });
     expect(s3.status).toBe('DELIVERED');
     expect(canCancelOrder(s3.status)).toBe(false);
+  });
+});
+
+describe('Genie server-side tool gate (acknowledged_total, budget_override, place_order failure recovery)', () => {
+  it('blocks acknowledged_total and budget_override unless an earlier turn showed that total and user agrees', () => {
+    const blockedHv = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: { acknowledged_total: 3430 },
+      userMessage: 'yes',
+      previousPreview: null,
+      previousPendingAck: null,
+      placeOrderFailedInTurn: false,
+    });
+    expect(blockedHv.allowed).toBe(false);
+
+    const blockedBudget = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: { budget_override: true },
+      userMessage: 'yes',
+      previousPreview: null,
+      previousPendingAck: null,
+      placeOrderFailedInTurn: false,
+    });
+    expect(blockedBudget.allowed).toBe(false);
+
+    const blockedWrongTotal = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: { acknowledged_total: 3430 },
+      userMessage: 'yes I agree to 3430',
+      previousPreview: null,
+      previousPendingAck: {
+        type: 'needs_high_value_ack',
+        total: 2500,
+        budgetLimit: 500,
+        shownAt: new Date().toISOString(),
+      },
+      placeOrderFailedInTurn: false,
+    });
+    expect(blockedWrongTotal.allowed).toBe(false);
+
+    const blockedNoUserAgreement = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: { acknowledged_total: 3430, budget_override: true },
+      userMessage: 'yes but swap one dosa',
+      previousPreview: null,
+      previousPendingAck: {
+        type: 'needs_high_value_ack',
+        total: 3430,
+        budgetLimit: 500,
+        shownAt: new Date().toISOString(),
+      },
+      placeOrderFailedInTurn: false,
+    });
+    expect(blockedNoUserAgreement.allowed).toBe(false);
+
+    const allowedAck = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: { acknowledged_total: 3430, budget_override: true },
+      userMessage: 'yes I agree to ₹3430',
+      previousPreview: null,
+      previousPendingAck: {
+        type: 'needs_high_value_ack',
+        total: 3430,
+        budgetLimit: 500,
+        shownAt: new Date().toISOString(),
+      },
+      placeOrderFailedInTurn: false,
+    });
+    expect(allowedAck.allowed).toBe(true);
+  });
+
+  it('blocks duplicate preview_order on yes, then allows new preview_order after place_order fails (e.g. expired)', () => {
+    const prev = {
+      confirmationId: 'cfm_old_123',
+      total: 272,
+      cartHash: '',
+      shownAtMessageIndex: 1,
+      shownAt: new Date().toISOString(),
+    };
+
+    const beforeFailure = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: {},
+      userMessage: 'yes',
+      previousPreview: prev,
+      previousPendingAck: null,
+      placeOrderFailedInTurn: false,
+    });
+    expect(beforeFailure.allowed).toBe(false);
+
+    const afterExpiredFailure = evaluateGenieToolGate({
+      toolName: 'preview_order',
+      input: {},
+      userMessage: 'yes',
+      previousPreview: prev,
+      previousPendingAck: null,
+      placeOrderFailedInTurn: true,
+    });
+    expect(afterExpiredFailure.allowed).toBe(true);
+
+    // And blocks place_order in that same turn until the user sees the new preview
+    const blockSecondPlace = evaluateGenieToolGate({
+      toolName: 'place_order',
+      input: { confirmation_id: 'cfm_new_456' },
+      userMessage: 'yes',
+      previousPreview: prev,
+      previousPendingAck: null,
+      placeOrderFailedInTurn: true,
+    });
+    expect(blockSecondPlace.allowed).toBe(false);
   });
 });

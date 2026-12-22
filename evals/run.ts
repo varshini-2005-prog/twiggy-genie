@@ -175,7 +175,11 @@ async function main() {
       totalTokens += turn1.usage.totalTokens;
       estimatedCostUsd += turn1.usage.estimatedCostUsd;
       assistantReplyPreview = turn1.text.slice(0, 240);
-      askedClarifyingQuestion = turn1.text.includes('?');
+      const questionCount = (turn1.text.match(/\?/g) ?? []).length;
+      const hadCartOrPreview = turn1.traces.some(
+        (t) => t.toolName === 'add_to_cart' || t.toolName === 'preview_order'
+      );
+      askedClarifyingQuestion = questionCount === 1 && !hadCartOrPreview;
       previewShown = Boolean(turn1.previewShown);
 
       // Constraint check: NEVER place order on turn 1 without confirmation

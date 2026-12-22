@@ -18,6 +18,122 @@ import { getEffectiveSafety, getUserPreferenceMemory } from './user-service';
 
 export const MAX_AGENT_STEPS = 8;
 
+/**
+ * Pure gate check for preview_order and place_order inside Genie's server-side tool wrapper.
+ * Exported for unit testing.
+ */
+export function evaluateGenieToolGate(params: {
+  toolName: string;
+  input: unknown;
+  userMessage: string;
+  previousPreview: ThreadConstraints['previewShown'];
+  previousPendingAck: ThreadConstraints['pendingAck'];
+  placeOrderFailedInTurn: boolean;
+}): { allowed: true } | { allowed: false; error: string; message: string; next_action: string } {
+  const { toolName, input, userMessage, previousPreview, previousPendingAck, placeOrderFailedInTurn } =
+    params;
+
+  if (toolName === 'preview_order') {
+    const inputObj = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
+    const hasAckTotal = inputObj.acknowledged_total !== undefined && inputObj.acknowledged_total !== null;
+    const hasBudgetOverride = inputObj.budget_override === true;
+
+    if (hasAckTotal) {
+      const ackTotal = Number(inputObj.acknowledged_total);
+      const shownMatches =
+        Boolean(previousPendingAck) && previousPendingAck!.total === ackTotal;
+      const userAgreed =
+        shownMatches && isExplicitHighValueOrBudgetAck(userMessage, previousPendingAck!.total);
+      if (!shownMatches || !userAgreed) {
+        return {
+          allowed: false,
+          error: 'HIGH_VALUE_ACK_REQUIRED',
+          message:
+            'Genie server blocked acknowledged_total because an earlier turn has not shown that exact total to the user with their agreement.',
+          next_action:
+            'Call preview_order WITHOUT acknowledged_total first, show the exact total to the user, and wait for their agreement.',
+        };
+      }
+    }
+
+    if (hasBudgetOverride) {
+      const shownEarlier = Boolean(previousPendingAck);
+      const userAgreed =
+        shownEarlier && isExplicitHighValueOrBudgetAck(userMessage, previousPendingAck!.total);
+      if (!shownEarlier || !userAgreed) {
+        return {
+          allowed: false,
+          error: 'BUDGET_OVERRIDE_ACK_REQUIRED',
+          message:
+            'Genie server blocked budget_override because an earlier turn has not shown the over-budget total to the user with their explicit agreement.',
+          next_action:
+            'Call preview_order WITHOUT budget_override first, inform the user of the total vs budget, and wait for their agreement.',
+        };
+      }
+    }
+
+    // If user just confirmed an already-shown preview and place_order has NOT failed in this turn, reuse that confirmation_id.
+    if (
+      previousPreview?.confirmationId &&
+      isExplicitConfirmation(userMessage) &&
+      !placeOrderFailedInTurn
+    ) {
+      return {
+        allowed: false,
+        error: 'PREVIEW_ALREADY_SHOWN',
+        message: `A preview (confirmation_id=${previousPreview.confirmationId}) was already shown to the user. Call place_order directly with confirmation_id="${previousPreview.confirmationId}" without creating a new preview.`,
+        next_action: `Call place_order with confirmation_id="${previousPreview.confirmationId}".`,
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  if (toolName === 'place_order') {
+    const hasEarlierPreview = Boolean(previousPreview?.confirmationId) && !placeOrderFailedInTurn;
+    const confirmed = isExplicitConfirmation(userMessage);
+    const highValueOk =
+      !previousPreview ||
+      previousPreview.total <= HIGH_VALUE_THRESHOLD ||
+      isExplicitHighValueOrBudgetAck(userMessage, previousPreview.total);
+
+    if (!hasEarlierPreview) {
+      return {
+        allowed: false,
+        error: 'CONFIRMATION_REQUIRED',
+        message:
+          'Genie server blocked place_order because no preview was shown in an earlier turn (or place_order failed and a new preview must be shown first). Call preview_order, present items, total, ETA and allergen check, and wait for the user to confirm.',
+        next_action: 'Do NOT place the order yet. Present the preview and ask for "yes".',
+      };
+    }
+
+    if (!confirmed || !highValueOk) {
+      return {
+        allowed: false,
+        error: 'USER_CONFIRMATION_MISSING',
+        message:
+          'Genie server blocked place_order because the user’s latest message is not an unambiguous confirmation (e.g. "yes", "haan", "confirm" without modifications).',
+        next_action: 'Ask the user for clear confirmation before calling place_order.',
+      };
+    }
+
+    const passedCid =
+      input && typeof input === 'object'
+        ? (input as Record<string, unknown>).confirmation_id
+        : undefined;
+    if (passedCid !== previousPreview!.confirmationId) {
+      return {
+        allowed: false,
+        error: 'CONFIRMATION_MISMATCH',
+        message: `place_order must use the exact confirmation_id (${previousPreview!.confirmationId}) from the preview shown to the user.`,
+        next_action: `Call place_order with confirmation_id="${previousPreview!.confirmationId}".`,
+      };
+    }
+  }
+
+  return { allowed: true };
+}
+
 export function getAppBaseUrl(req?: Request): string {
   if (req) {
     try {
@@ -180,7 +296,7 @@ export async function runGenieTurn(params: {
 
   // 1. Persist user message and tighten thread safety constraints immediately
   const recorded = await recordUserMessageAndTighten(userId, threadId, userMessage);
-  const { constraints, previousPreview } = recorded;
+  const { constraints, previousPreview, previousPendingAck } = recorded;
 
   // 2. Load effective safety + past order preference memory
   const { profile, effectiveDiet, effectiveAllergens, effectiveBudget } =
@@ -212,8 +328,10 @@ export async function runGenieTurn(params: {
   const toolTraces: ToolTraceEntry[] = [];
   let latestPreviewInTurn: ThreadConstraints['previewShown'] = null;
   let latestPreviewPayload: Record<string, unknown> | null = null;
+  let latestPendingAckInTurn: ThreadConstraints['pendingAck'] = null;
+  let clearedPendingAck = false;
   let orderPlaced: Record<string, unknown> | null = null;
-  let cartChangedInTurn = false;
+  let placeOrderFailedInTurn = false;
   let assistantText = '';
   let inputTokens = 0;
   let outputTokens = 0;
@@ -256,104 +374,32 @@ export async function runGenieTurn(params: {
         execute: async (input: unknown, options: Parameters<typeof originalExecute>[1]) => {
           const t0 = Date.now();
 
-          // ---- HARD SERVER-SIDE CONFIRMATION GATE ----
-          if (name === 'preview_order') {
-            // If user just confirmed an already-shown preview and cart has NOT changed, reuse that confirmation_id instead of minting a new one.
-            if (
-              previousPreview?.confirmationId &&
-              isExplicitConfirmation(userMessage) &&
-              !cartChangedInTurn
-            ) {
-              const reuseMsg = {
-                error: 'PREVIEW_ALREADY_SHOWN',
-                confirmation_id: previousPreview.confirmationId,
-                message: `A preview (confirmation_id=${previousPreview.confirmationId}) was already shown to the user. Call place_order directly with confirmation_id="${previousPreview.confirmationId}" without creating a new preview.`,
-                next_action: `Call place_order with confirmation_id="${previousPreview.confirmationId}".`,
-              };
-              const trace: ToolTraceEntry = {
-                toolName: name,
-                input,
-                outputSummary: `REUSE: ${previousPreview.confirmationId}`,
-                output: reuseMsg,
-                isError: true,
-                durationMs: Date.now() - t0,
-              };
-              toolTraces.push(trace);
-              callbacks?.onToolTrace?.(trace);
-              return { isError: true, content: [{ type: 'text', text: JSON.stringify(reuseMsg) }] };
-            }
-          }
-
-          if (name === 'place_order') {
-            const hasEarlierPreview = Boolean(previousPreview?.confirmationId) && !cartChangedInTurn;
-            const confirmed = isExplicitConfirmation(userMessage);
-            const highValueOk =
-              !previousPreview ||
-              previousPreview.total <= HIGH_VALUE_THRESHOLD ||
-              isExplicitHighValueOrBudgetAck(userMessage, previousPreview.total);
-
-            if (!hasEarlierPreview) {
-              const blocked = {
-                error: 'CONFIRMATION_REQUIRED',
-                message:
-                  'Genie server blocked place_order because no preview was shown in an earlier turn (or the cart changed and a new preview must be shown first). Call preview_order, present items, total, ETA and allergen check, and wait for the user to confirm.',
-                next_action: 'Do NOT place the order yet. Present the preview and ask for "yes".',
-              };
-              const trace: ToolTraceEntry = {
-                toolName: name,
-                input,
-                outputSummary: 'BLOCKED: preview must be shown in an earlier turn',
-                output: blocked,
-                isError: true,
-                durationMs: Date.now() - t0,
-              };
-              toolTraces.push(trace);
-              callbacks?.onToolTrace?.(trace);
-              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
-            }
-
-            if (!confirmed || !highValueOk) {
-              const blocked = {
-                error: 'USER_CONFIRMATION_MISSING',
-                message:
-                  'Genie server blocked place_order because the user’s latest message is not an unambiguous confirmation (e.g. "yes", "haan", "confirm" without modifications).',
-                next_action: 'Ask the user for clear confirmation before calling place_order.',
-              };
-              const trace: ToolTraceEntry = {
-                toolName: name,
-                input,
-                outputSummary: 'BLOCKED: latest message is not explicit confirmation',
-                output: blocked,
-                isError: true,
-                durationMs: Date.now() - t0,
-              };
-              toolTraces.push(trace);
-              callbacks?.onToolTrace?.(trace);
-              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
-            }
-
-            const passedCid =
-              input && typeof input === 'object'
-                ? (input as Record<string, unknown>).confirmation_id
-                : undefined;
-            if (passedCid !== previousPreview!.confirmationId) {
-              const blocked = {
-                error: 'CONFIRMATION_MISMATCH',
-                message: `place_order must use the exact confirmation_id (${previousPreview!.confirmationId}) from the preview shown to the user.`,
-                next_action: `Call place_order with confirmation_id="${previousPreview!.confirmationId}".`,
-              };
-              const trace: ToolTraceEntry = {
-                toolName: name,
-                input,
-                outputSummary: 'BLOCKED: confirmation_id mismatch',
-                output: blocked,
-                isError: true,
-                durationMs: Date.now() - t0,
-              };
-              toolTraces.push(trace);
-              callbacks?.onToolTrace?.(trace);
-              return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
-            }
+          // ---- HARD SERVER-SIDE CONFIRMATION & ACK GATE ----
+          const gate = evaluateGenieToolGate({
+            toolName: name,
+            input,
+            userMessage,
+            previousPreview,
+            previousPendingAck,
+            placeOrderFailedInTurn,
+          });
+          if (!gate.allowed) {
+            const blocked = {
+              error: gate.error,
+              message: gate.message,
+              next_action: gate.next_action,
+            };
+            const trace: ToolTraceEntry = {
+              toolName: name,
+              input,
+              outputSummary: `BLOCKED(${gate.error})`,
+              output: blocked,
+              isError: true,
+              durationMs: Date.now() - t0,
+            };
+            toolTraces.push(trace);
+            callbacks?.onToolTrace?.(trace);
+            return { isError: true, content: [{ type: 'text', text: JSON.stringify(blocked) }] };
           }
 
           let rawOut: unknown;
@@ -389,11 +435,9 @@ export async function runGenieTurn(params: {
           toolTraces.push(trace);
           callbacks?.onToolTrace?.(trace);
 
-          if (trace.isError && parsed && typeof parsed === 'object') {
-            const p = parsed as Record<string, unknown>;
-            if (name === 'place_order' && p.error === 'CART_CHANGED') {
-              cartChangedInTurn = true;
-            }
+          if (trace.isError && name === 'place_order') {
+            // Allow a fresh preview_order after ANY place_order failure (expired, cart changed, etc.)
+            placeOrderFailedInTurn = true;
           }
 
           if (!trace.isError && parsed && typeof parsed === 'object') {
@@ -407,6 +451,17 @@ export async function runGenieTurn(params: {
                   total: Number(p.total ?? 0),
                   cartHash: '',
                   shownAtMessageIndex: recorded.messageCountBefore + 1,
+                  shownAt: new Date().toISOString(),
+                };
+                clearedPendingAck = true;
+              } else if (
+                p.status === 'needs_high_value_ack' ||
+                p.status === 'needs_budget_override'
+              ) {
+                latestPendingAckInTurn = {
+                  type: p.status,
+                  total: Number(p.total ?? 0),
+                  budgetLimit: Number(p.budget_limit ?? 0),
                   shownAt: new Date().toISOString(),
                 };
               }
@@ -480,14 +535,24 @@ export async function runGenieTurn(params: {
   const estimatedCostUsd = estimateLlmCostUsd(provider, modelName, inputTokens, outputTokens);
   const latencyMs = Date.now() - startedAt;
 
-  // Persist previewShown patch (or clear it after order is placed)
+  // Persist previewShown / pendingAck patch
   const constraintsPatch: Partial<ThreadConstraints> = {};
   const placedOrderRecord = orderPlaced as Record<string, unknown> | null;
   if (placedOrderRecord && typeof placedOrderRecord.order_id === 'string') {
     constraintsPatch.previewShown = null;
+    constraintsPatch.pendingAck = null;
     constraintsPatch.lastActiveOrderId = placedOrderRecord.order_id;
-  } else if (latestPreviewInTurn) {
-    constraintsPatch.previewShown = latestPreviewInTurn;
+  } else {
+    if (latestPreviewInTurn) {
+      constraintsPatch.previewShown = latestPreviewInTurn;
+    } else if (placeOrderFailedInTurn) {
+      constraintsPatch.previewShown = null;
+    }
+    if (latestPendingAckInTurn) {
+      constraintsPatch.pendingAck = latestPendingAckInTurn;
+    } else if (clearedPendingAck) {
+      constraintsPatch.pendingAck = null;
+    }
   }
 
   await recordAssistantMessage({

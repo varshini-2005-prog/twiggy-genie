@@ -231,6 +231,12 @@ export interface ThreadConstraints {
     shownAtMessageIndex: number;
     shownAt: string;
   } | null;
+  pendingAck?: {
+    type: 'needs_high_value_ack' | 'needs_budget_override';
+    total: number;
+    budgetLimit: number;
+    shownAt: string;
+  } | null;
   lastActiveOrderId?: string | null;
 }
 

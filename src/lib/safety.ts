@@ -258,36 +258,44 @@ export function extractChatSafetyTightenings(message: string): {
 
   const allergens = new Set<string>();
 
-  const allergyPatterns: Array<[RegExp, string]> = [
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|-free)\s*(?:any\s*)?(peanuts?|groundnuts?)\b/i, 'peanut'],
-    [/\bpeanut[- ]free\b/i, 'peanut'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(dairy|milk|lactose|ghee|cheese)\b/i, 'dairy'],
-    [/\bdairy[- ]free\b|\blactose[- ]intolerant\b/i, 'dairy'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(gluten|wheat)\b/i, 'gluten'],
-    [/\bgluten[- ]free\b/i, 'gluten'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(soy|soya|soybean)\b/i, 'soy'],
-    [/\bsoy[- ]free\b/i, 'soy'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(tree[- ]nuts?|nuts?|almonds?|cashews?|walnuts?|pistachios?)\b/i, 'tree_nut'],
-    [/\bnut[- ]free\b/i, 'tree_nut'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(eggs?|anda)\b/i, 'egg'],
-    [/\begg[- ]free\b/i, 'egg'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(shellfish|prawns?|shrimp|crab|lobster|squid)\b/i, 'shellfish'],
-    [/\bshellfish[- ]free\b/i, 'shellfish'],
-    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina)\s*(?:any\s*)?(fish|machli|macchi|seafood)\b/i, 'fish'],
-    [/\bfish[- ]free\b/i, 'fish'],
+  const allergyPatterns: Array<[RegExp, string[]]> = [
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(peanuts?|groundnuts?)\b/i, ['peanut']],
+    [/\b(peanuts?|groundnuts?)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['peanut']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(tree[- ]nuts?|almonds?|cashews?|walnuts?|pistachios?)\b/i, ['tree_nut']],
+    [/\b(tree[- ]nuts?|almonds?|cashews?|walnuts?|pistachios?)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['tree_nut']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(nuts?)\b/i, ['peanut', 'tree_nut']],
+    [/\bnuts?\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['peanut', 'tree_nut']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(dairy|milk|lactose|ghee|cheese)\b/i, ['dairy']],
+    [/\b(dairy|milk|lactose)\s*(?:se\s*)?(?:allergy|allergic|-free|intolerant)\b/i, ['dairy']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(gluten|wheat)\b/i, ['gluten']],
+    [/\b(gluten|wheat)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['gluten']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(soy|soya|soybean)\b/i, ['soy']],
+    [/\b(soy|soya|soybean)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['soy']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(eggs?|anda)\b/i, ['egg']],
+    [/\b(eggs?|anda)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['egg']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(shellfish|prawns?|shrimp|crab|lobster|squid)\b/i, ['shellfish']],
+    [/\b(shellfish|prawns?|shrimp|crab|lobster|squid)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['shellfish']],
+    [/\b(no|without|avoid|allergic to|allergy to|allergy|free of|bina|can'?t eat|cannot eat|don'?t eat|do not eat)\s*(?:any\s*)?(fish|machli|macchi|seafood)\b/i, ['fish']],
+    [/\b(fish|machli|macchi|seafood)\s*(?:se\s*)?(?:allergy|allergic|-free)\b/i, ['fish']],
   ];
 
-  for (const [regex, canonical] of allergyPatterns) {
+  for (const [regex, canonicals] of allergyPatterns) {
     if (regex.test(message)) {
-      allergens.add(canonical);
+      for (const c of canonicals) allergens.add(c);
     }
   }
 
-  // Also catch explicit "allergic to X and Y" / "X allergy"
+  // Also catch explicit "allergic to X and Y" / "have a X allergy" / "X se allergy"
   const explicitAllergy = message.match(/\ballergic to\s+([^.!?,]+)/i);
   if (explicitAllergy) {
     const tokens = explicitAllergy[1].split(/\s*(?:,|and|or|&)\s*/i);
     for (const tok of tokens) {
+      const cleanedTok = tok.trim().toLowerCase();
+      if (cleanedTok === 'nut' || cleanedTok === 'nuts') {
+        allergens.add('peanut');
+        allergens.add('tree_nut');
+        continue;
+      }
       const normalized = normalizeAllergen(tok);
       if ((KNOWN_ALLERGENS as readonly string[]).includes(normalized)) {
         allergens.add(normalized);

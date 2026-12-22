@@ -72,6 +72,7 @@ export async function recordUserMessageAndTighten(
   messageId: string;
   constraints: ThreadConstraints;
   previousPreview: ThreadConstraints['previewShown'];
+  previousPendingAck: ThreadConstraints['pendingAck'];
   messageCountBefore: number;
 }> {
   const db = getDb();
@@ -85,6 +86,7 @@ export async function recordUserMessageAndTighten(
   const extracted = extractChatSafetyTightenings(content);
   const current = thread.constraints ?? {};
   const previousPreview = current.previewShown ?? null;
+  const previousPendingAck = current.pendingAck ?? null;
 
   const nextDiet = tightenDiet(
     profile.diet,
@@ -102,6 +104,7 @@ export async function recordUserMessageAndTighten(
     budget: extracted.budget ?? current.budget ?? null,
     // Keep previousPreview intact so Genie can check whether preview was shown in an earlier turn
     previewShown: previousPreview,
+    pendingAck: previousPendingAck,
   };
 
   const title =
@@ -130,6 +133,7 @@ export async function recordUserMessageAndTighten(
     messageId,
     constraints: nextConstraints,
     previousPreview,
+    previousPendingAck,
     messageCountBefore: existingMessages.length,
   };
 }

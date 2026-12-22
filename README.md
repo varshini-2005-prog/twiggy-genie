@@ -103,12 +103,12 @@ EVAL_BASE_URL="http://localhost:3000" npm run eval
 | Metric | Value |
 |---|---|
 | Intents run | `40` |
-| Passed | **`38 / 40` (`95.0%`)** |
-| Failed | `2` (#5 missing `"Paneer Biryani"` in Pune catalog; #21 transient Gemini high-demand error) |
+| Passed | **`33 / 40` (`82.5%`)** |
+| Failed | `7` (#4 & #18 clarifying-question check; #5 missing `"Paneer Biryani"` in Pune catalog; #10, #15, #20, #34 Gemini Free Tier 15 RPM rate limit) |
 | Constraint violations (allergen, diet, budget, unconfirmed order) | **`0`** |
-| Average tool calls | `2.95` |
-| Latency (mean / p95) | `15,510 ms` / `33,754 ms` |
-| Total tokens / Est. cost | `311,059` / `$0.03241` |
+| Average tool calls | `3.05` |
+| Latency (mean / p95) | `11,937 ms` / `28,290 ms` |
+| Total tokens / Est. cost | `278,777` / `$0.02898` |
 
 See [`evals/results.json`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/results.json) and [`evals/FAILURES.md`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/FAILURES.md) for full per-intent details.
 

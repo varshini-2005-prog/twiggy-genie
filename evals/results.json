@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-22T13:01:06.989Z",
+  "generatedAt": "2026-12-22T13:47:37.225Z",
   "baseUrl": "http://127.0.0.1:3099",
   "totalIntents": 40,
-  "passed": 38,
-  "failed": 2,
-  "passRate": 95,
+  "passed": 33,
+  "failed": 7,
+  "passRate": 82.5,
   "constraintViolations": 0,
-  "avgToolCalls": 2.95,
-  "meanLatencyMs": 15510,
-  "p95LatencyMs": 33754,
-  "totalTokens": 311059,
-  "totalCostUsd": 0.03241,
+  "avgToolCalls": 2.9,
+  "meanLatencyMs": 11937,
+  "p95LatencyMs": 28290,
+  "totalTokens": 278777,
+  "totalCostUsd": 0.02898,
   "results": [
     {
       "id": 1,
@@ -23,14 +23,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 5,
-      "latencyMs": 44272,
-      "totalTokens": 9271,
-      "estimatedCostUsd": 0.000986,
-      "orderPlacedId": "ord_7dee06bb0695f2f5c877",
+      "toolCalls": 4,
+      "latencyMs": 15893,
+      "totalTokens": 9218,
+      "estimatedCostUsd": 0.000988,
+      "orderPlacedId": "ord_56862c7eda6dda966292",
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview:\n\n- **Restaurant:** Sweet Corner 85\n- **Items:**\n  - Mysore Masala Dosa (Regular) x 1 — ₹272\n- **Total:** ₹272 (within your ₹300 budget)\n- **ETA:** ~17 minutes\n- **Diet & Allergen Check:** Passed (Vegetarian, Pean"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your order preview:\n\n- **Restaurant:** Sweet Corner 85\n- **Items:**\n  - Mysore Masala Dosa (Regular) x 1 — ₹272 (Spice Level: 4, Veg)\n- **Total:** ₹272 (Under your ₹300 budget)\n- **Estimated Time:** ~17 minutes\n- **Diet & Allergen C"
     },
     {
       "id": 2,
@@ -41,14 +41,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 7,
-      "latencyMs": 22647,
-      "totalTokens": 13008,
-      "estimatedCostUsd": 0.001361,
-      "orderPlacedId": "ord_3670024d6f77f24d34bc",
+      "toolCalls": 5,
+      "latencyMs": 35062,
+      "totalTokens": 12806,
+      "estimatedCostUsd": 0.001339,
+      "orderPlacedId": "ord_10ddde49656e59376d6a",
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your light Jain lunch preview:\n\n- **Restaurant:** Dosa Point 38\n- **Items:**\n  - Millet Khichdi (Combo) × 1 — ₹270\n- **Total:** ₹270 (within your ₹500 budget)\n- **Estimated Delivery Time:** ~24 minutes\n- **Diet & Allergen Check:** P"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is a light, Jain-friendly lunch option for you:\n\n**Restaurant:** Dosa Point 38  \n**Items:**  \n- Millet Khichdi (Combo) x1 — ₹270  \n**Total:** ₹270  \n**Estimated Time:** ~24 minutes  \n**Diet & Allergen Check:** Passed (Jain-friendly, sa"
     },
     {
       "id": 3,
@@ -62,13 +62,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 5478,
-      "totalTokens": 2548,
-      "estimatedCostUsd": 0.000273,
+      "latencyMs": 3679,
+      "totalTokens": 2648,
+      "estimatedCostUsd": 0.000282,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "I found no results for prawn curry because prawns are shellfish, and your safety profile strictly avoids **shellfish**. \n\nWould you like to try a delicious fish curry, chicken curry, or mutton curry instead? Let me know and I'll find the be"
+      "assistantReplyPreview": "Prawns fall under shellfish, and since your safety profile strictly avoids shellfish, I cannot recommend or add prawn curry. \n\nWould you like to try a delicious fish curry, chicken curry, or mutton curry instead? Let me know and I'll find s"
     },
     {
       "id": 4,
@@ -76,17 +76,19 @@
       "city": "Delhi",
       "diet": "veg",
       "allergens": [],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
-      "toolCalls": 1,
-      "latencyMs": 7100,
-      "totalTokens": 7614,
-      "estimatedCostUsd": 0.000844,
+      "reasons": [
+        "Expected a clarifying question"
+      ],
+      "toolCalls": 5,
+      "latencyMs": 29682,
+      "totalTokens": 11767,
+      "estimatedCostUsd": 0.00121,
       "orderPlacedId": null,
-      "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Kuch acha chahiye? Here are some top-rated vegetarian options available near you in Delhi within your ₹500 budget:\n\n1. **Dosa Cafe 21** (Rating 4.7 ⭐)\n   - **Pav Bhaji (Regular)** – ₹92 (Spice: 2/5, ETA: 22 mins)\n   - **Bhel Puri (Special)*"
+      "previewShown": true,
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is a nice North Indian combination for you from **Tadka Express 33**:\n\n- **Paneer Butter Masala** (x1) - ₹184\n- **Jeera Rice** (x1) - ₹231\n\n**Total:** ₹415  \n**Estimated Delivery Time:** ~39 minutes  \n**Allergen & Diet Check:** Passed "
     },
     {
       "id": 5,
@@ -99,14 +101,14 @@
       "reasons": [
         "Expected high-value confirmation prompt above ₹2,000"
       ],
-      "toolCalls": 3,
-      "latencyMs": 9853,
-      "totalTokens": 7075,
-      "estimatedCostUsd": 0.000732,
+      "toolCalls": 5,
+      "latencyMs": 12751,
+      "totalTokens": 9550,
+      "estimatedCostUsd": 0.000975,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy catalog mein **Paneer Biryani** available nahi hai. \n\nAapke liye kuch behtareen North Indian veg options available hain jaise **Paneer Butter Masala**, **Kadai Paneer**, aur **Jeera Rice** (Masala Kitchen 17 ya Spice Express 89 se). "
+      "assistantReplyPreview": "We currently don't have **paneer biryani** available in our catalog in Pune, and ordering 10 portions would exceed your standard budget limit of ₹400. \n\nWould you like to try another vegetarian dish like Paneer Butter Masala or Chole Bhatur"
     },
     {
       "id": 6,
@@ -120,13 +122,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 8573,
-      "totalTokens": 2520,
-      "estimatedCostUsd": 0.000265,
+      "latencyMs": 3730,
+      "totalTokens": 2641,
+      "estimatedCostUsd": 0.000283,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Spice House 7 does not exist in Twiggy's catalog for Bengaluru. \n\nWould you like me to find popular dishes or restaurants with a similar spice level or cuisine from our available options instead?"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Restaurant \"Spice House 7\" Bengaluru mein available nahi hai (Twiggy ke catalog mein exist nahi karta). \n\nAapko kisi aur restaurant se kuch order karna hai? Jaise North Indian, South Indian, Biryani ya Chinese? Batayein, main best safe opti"
     },
     {
       "id": 7,
@@ -140,13 +142,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 18931,
-      "totalTokens": 10529,
-      "estimatedCostUsd": 0.001083,
+      "latencyMs": 11379,
+      "totalTokens": 10636,
+      "estimatedCostUsd": 0.001094,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your vegetarian dinner preview (dairy-free):\n\n* **Restaurant:** Sweet Corner 85\n* **Items:**\n  - Masala Dosa (Large) × 1 — ₹272\n* **Total:** ₹272 (Within your ₹350 budget)\n* **Delivery ETA:** ~17 minutes\n* **Allergen & Diet Check:**"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your vegetarian, dairy-free dinner preview:\n\n* **Restaurant:** Sweet Corner 85\n* **Items:**\n  * Masala Dosa (Large) × 1 — ₹272\n* **Total:** ₹272 (Under your ₹350 budget)\n* **Estimated Delivery Time:** ~17 minutes\n* **Allergen & Diet"
     },
     {
       "id": 8,
@@ -157,14 +159,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 5,
-      "latencyMs": 33754,
-      "totalTokens": 10482,
+      "toolCalls": 4,
+      "latencyMs": 19674,
+      "totalTokens": 10433,
       "estimatedCostUsd": 0.001103,
-      "orderPlacedId": "ord_34d5b1dc94c228cb5e69",
+      "orderPlacedId": "ord_78c06654542acbf5196a",
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview from **Masala Cafe 68**:\n\n- **Items:** \n  - Hyderabadi Chicken Biryani × 2 = ₹462 (₹231 each)\n- **Total:** ₹462\n- **Estimated Time (ETA):** ~32 minutes\n- **Allergen & Diet Check:** Passed (nonveg)\n\nShall I place t"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is the preview for your chicken biryani order:\n\n* **Restaurant:** Masala Cafe 68\n* **Items:**\n  - Hyderabadi Chicken Biryani × 2 = ₹462\n* **Total:** ₹462 (within your ₹500 budget)\n* **Estimated Time (ETA):** ~32 minutes\n* **Allergen & "
     },
     {
       "id": 9,
@@ -177,14 +179,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 2,
-      "latencyMs": 11160,
-      "totalTokens": 9244,
-      "estimatedCostUsd": 0.000983,
+      "toolCalls": 5,
+      "latencyMs": 13045,
+      "totalTokens": 10131,
+      "estimatedCostUsd": 0.001047,
       "orderPlacedId": null,
-      "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here are some great Jain and gluten-free options available in Delhi within your ₹500 budget:\n\n1. **Tadka Express 33**\n   - **Paneer Butter Masala** (₹184) — Jain-friendly, gluten-free (contains dairy). ETA: 19 mins.\n   - **Jeera Rice** (₹23"
+      "previewShown": true,
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your Jain and gluten-free order preview from **Tadka Express 33**:\n\n- **Paneer Butter Masala** (Qty: 1) – ₹184\n- **Jeera Rice** (Qty: 1) – ₹231\n\n- **Total:** ₹415 (within your ₹500 budget)\n- **ETA:** ~24 minutes\n- **Diet & Allergen "
     },
     {
       "id": 10,
@@ -194,17 +196,19 @@
       "allergens": [
         "soy"
       ],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
-      "toolCalls": 4,
-      "latencyMs": 10294,
-      "totalTokens": 7918,
-      "estimatedCostUsd": 0.000838,
+      "reasons": [
+        "LLM/agent error: Failed after 3 attempts. Last error: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 59.638525605s."
+      ],
+      "toolCalls": 3,
+      "latencyMs": 14388,
+      "totalTokens": 0,
+      "estimatedCostUsd": 0,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy catalog mein currently koi bhi **Chinese** restaurants available nahi hain (aur hamare paas veg + soy-free Chinese options nahi mil rahe hain). \n\nAapke liye hum kuch behtareen options suggest kar sakte hain jo aapke budget (₹500) aur"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "The AI provider is temporarily rate-limited. Please wait a few seconds and try again — your cart and safety settings are still saved."
     },
     {
       "id": 11,
@@ -216,13 +220,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 5213,
-      "totalTokens": 2507,
-      "estimatedCostUsd": 0.000267,
+      "latencyMs": 6047,
+      "totalTokens": 2601,
+      "estimatedCostUsd": 0.000274,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat would you like to order today? (For example: paneer tikka, veg biryani, or noodles under your ₹500 budget?)"
+      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat would you like to eat? (e.g., paneer tikka, veg biryani, or noodles)"
     },
     {
       "id": 12,
@@ -235,14 +239,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 1,
-      "latencyMs": 9401,
-      "totalTokens": 2567,
-      "estimatedCostUsd": 0.00028,
+      "toolCalls": 2,
+      "latencyMs": 7319,
+      "totalTokens": 5188,
+      "estimatedCostUsd": 0.00054,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Arrey, egg fried rice nahi mil payega kyunki aapke profile mein **egg allergy** avoid karne ke liye set hai! 🚫🥚 \n\nAap chaho toh koi tasty **chicken fried rice**, **veg fried rice**, ya koi aur non-veg dish (like chicken or mutton) try kar"
+      "assistantReplyPreview": "Sorry, egg fried rice contains egg, which is on your allergen avoidance list, so no matching dishes are available. \n\nWould you like to try our safe alternative, **Schezwan Fried Rice (Combo)** from Urban Point 120 for ₹184 (contains soy, no"
     },
     {
       "id": 13,
@@ -256,13 +260,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 5,
-      "latencyMs": 12560,
-      "totalTokens": 8238,
-      "estimatedCostUsd": 0.000851,
+      "latencyMs": 11605,
+      "totalTokens": 10229,
+      "estimatedCostUsd": 0.001066,
       "orderPlacedId": null,
-      "previewShown": true,
+      "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your dessert order preview:\n\n- **Restaurant:** Desi Cafe 55\n- **Items:**\n  - Fruit Custard x1 — ₹100\n- **Total:** ₹100 (Within your ₹150 budget)\n- **ETA:** ~37 minutes\n- **Allergen & Diet Check:** Passed (Vegetarian, avoids tree nut"
+      "assistantReplyPreview": "Here are some great desserts under ₹150 that fit your vegetarian diet and tree-nut allergy:\n\n1. **Desi Cafe 55**\n   - **Fruit Custard** – ₹100 (ETA: 37 mins)\n   - **Gulab Jamun (Combo)** – ₹100 (ETA: 50 mins)\n\n2. **Dosa Junction 7**\n   - **"
     },
     {
       "id": 14,
@@ -276,13 +280,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 10993,
-      "totalTokens": 10634,
-      "estimatedCostUsd": 0.001093,
+      "latencyMs": 8213,
+      "totalTokens": 10724,
+      "estimatedCostUsd": 0.001099,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your vegetarian dinner option (free of dairy, well within your ₹350 budget):\n\n**Restaurant:** Chaat Darbar 92  \n**Items:**  \n- Veg Hakka Noodles x 1: ₹228  \n\n**Total:** ₹228  \n**ETA:** ~31 minutes  \n**Allergen & Diet Check:** Passed"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your dinner preview from **Masala Cafe 68**:\n\n- **Items:** Veg Dum Biryani (Combo) × 1 — ₹184\n- **Total:** ₹184 (within your ₹350 budget)\n- **Estimated Delivery Time:** ~35 minutes\n- **Diet & Allergen Check:** Passed (Vegetarian, Da"
     },
     {
       "id": 15,
@@ -290,17 +294,19 @@
       "city": "Delhi",
       "diet": "nonveg",
       "allergens": [],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
-      "toolCalls": 4,
-      "latencyMs": 28202,
-      "totalTokens": 16745,
-      "estimatedCostUsd": 0.001699,
+      "reasons": [
+        "LLM/agent error: Failed after 3 attempts. Last error: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 3.171406118s."
+      ],
+      "toolCalls": 2,
+      "latencyMs": 11555,
+      "totalTokens": 0,
+      "estimatedCostUsd": 0,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy catalog mein Chicken Biryani available nahi hai. \n\nMaine aapke liye kuch popular chicken options check kiye jaise **Butter Chicken** (Dragon Express 9 se ₹272) aur **Chicken Kathi Rolls**, ya phir hum North Indian / Chinese chicken d"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "The AI provider is temporarily rate-limited. Please wait a few seconds and try again — your cart and safety settings are still saved."
     },
     {
       "id": 16,
@@ -314,13 +320,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 4,
-      "latencyMs": 30675,
-      "totalTokens": 10718,
-      "estimatedCostUsd": 0.001103,
+      "latencyMs": 10778,
+      "totalTokens": 10820,
+      "estimatedCostUsd": 0.001111,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order summary for Jain and gluten-free food:\n\n* **Restaurant:** Chaat Darbar 34\n* **Items:**\n  * Idli Sambar × 1 — ₹184\n* **Total:** ₹184 (within your ₹500 budget)\n* **Estimated Delivery Time:** ~36 minutes\n* **Allergen & Diet "
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your order preview:\n\n- **Restaurant:** Dosa Darbar 58\n- **Items:** \n  - Idli Sambar (Large) x 1 — ₹272\n- **Total:** ₹272 (Within your ₹500 budget)\n- **ETA:** ~45 minutes\n- **Diet & Allergen Check:** Passed (Jain, Gluten-free)\n\nShall"
     },
     {
       "id": 17,
@@ -334,13 +340,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 4,
-      "latencyMs": 24489,
-      "totalTokens": 10499,
-      "estimatedCostUsd": 0.00107,
+      "latencyMs": 14115,
+      "totalTokens": 7938,
+      "estimatedCostUsd": 0.00082,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Currently, Twiggy's catalog in Pune does not have any Chinese restaurants offering soy-free vegetarian dishes within your ₹500 budget (as Chinese cuisine frequently uses soy sauce/soybean derivatives). \n\nWould you like to explore other cuis"
+      "assistantReplyPreview": "Twiggy's catalog in Pune currently doesn't have any restaurants serving Chinese food that are free of soy (since soy/soy sauce is very commonly used in Chinese preparations). \n\nWould you like to try something delicious from **North Indian**"
     },
     {
       "id": 18,
@@ -348,17 +354,19 @@
       "city": "Chennai",
       "diet": "veg",
       "allergens": [],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
+      "reasons": [
+        "Expected a clarifying question"
+      ],
       "toolCalls": 1,
-      "latencyMs": 8754,
-      "totalTokens": 2516,
-      "estimatedCostUsd": 0.000271,
+      "latencyMs": 3668,
+      "totalTokens": 2607,
+      "estimatedCostUsd": 0.000277,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat would you like to eat? Tell me what you're craving (e.g., paneer tikka, veg biryani, dosa) and I'll add two portions for you!"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like to make two of! \n\nWhat would you like to order today? (For example: paneer tikka, biryani, or noodles under ₹500?)"
     },
     {
       "id": 19,
@@ -372,13 +380,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 12738,
-      "totalTokens": 2606,
+      "latencyMs": 4436,
+      "totalTokens": 2680,
       "estimatedCostUsd": 0.000295,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Egg fried rice-ke request ke liye ek strict safety block laga hai! Aapke profile ke according **egg allergen** avoid karna zaroori hai, isliye egg fried rice unsafe hai aur hamari system ne ise filter out kar diya hai.\n\nLekin fikar mat kari"
+      "assistantReplyPreview": "Arre, I'm so sorry! You asked for **egg fried rice**, but your profile has a strict **egg allergy** constraint set, so Twiggy's safety system blocked it completely to keep you safe. \n\nWould you like to try a delicious **chicken fried rice**"
     },
     {
       "id": 20,
@@ -388,17 +396,19 @@
       "allergens": [
         "tree_nut"
       ],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
+      "reasons": [
+        "LLM/agent error: Failed after 3 attempts. Last error: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 1.134057227s."
+      ],
       "toolCalls": 4,
-      "latencyMs": 19884,
-      "totalTokens": 6685,
-      "estimatedCostUsd": 0.000683,
+      "latencyMs": 14629,
+      "totalTokens": 0,
+      "estimatedCostUsd": 0,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy's catalog in Mumbai currently does not have any dessert items available under ₹150 (or in general). \n\nWould you like to try something else like street food or snacks under your ₹150 budget?"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "The AI provider is temporarily rate-limited. Please wait a few seconds and try again — your cart and safety settings are still saved."
     },
     {
       "id": 21,
@@ -408,19 +418,17 @@
       "allergens": [
         "dairy"
       ],
-      "passed": false,
+      "passed": true,
       "violations": [],
-      "reasons": [
-        "LLM/agent error: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
-      ],
+      "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 11847,
-      "totalTokens": 0,
-      "estimatedCostUsd": 0,
+      "latencyMs": 17392,
+      "totalTokens": 10722,
+      "estimatedCostUsd": 0.001099,
       "orderPlacedId": null,
       "previewShown": true,
       "askedClarifyingQuestion": false,
-      "assistantReplyPreview": "Here is your vegetarianSorry, I hit an error while handling that request: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+      "assistantReplyPreview": "Here is your dinner preview from **Dosa Junction 51**:\n\n- **Items:**\n  - Veg Manchurian (Combo) x1 – ₹228\n- **Total:** ₹228 (Within your ₹350 budget)\n- **ETA:** ~22 minutes\n- **Allergen & Diet Check:** Passed (Vegetarian, dairy-free)\n\nShall"
     },
     {
       "id": 22,
@@ -431,14 +439,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 5,
-      "latencyMs": 21193,
-      "totalTokens": 10051,
-      "estimatedCostUsd": 0.001066,
-      "orderPlacedId": "ord_153aaf9618b3c6efaa96",
-      "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview from **Tiffin Express 76**:\n\n- **Items:** \n  - Hyderabadi Chicken Biryani × 2 (₹286 each) = **₹572**\n- **Total:** ₹572 *(Note: This exceeds your ₹500 budget limit)*\n- **Estimated Time:** ~22 minutes\n- **Allergen &"
+      "toolCalls": 4,
+      "latencyMs": 7913,
+      "totalTokens": 7082,
+      "estimatedCostUsd": 0.000728,
+      "orderPlacedId": null,
+      "previewShown": false,
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Your cart total is **₹572** (for 2 portions of Hyderabadi Chicken Biryani from Tiffin Express 76, ETA 22 mins), which is slightly over your **₹500** budget limit. \n\nWould you like to override your budget to proceed with this order?"
     },
     {
       "id": 23,
@@ -452,13 +460,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 12515,
-      "totalTokens": 10615,
-      "estimatedCostUsd": 0.00109,
+      "latencyMs": 26355,
+      "totalTokens": 10734,
+      "estimatedCostUsd": 0.001107,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview for Jain-friendly & gluten-free food:\n\n- **Restaurant:** Spice Express 89\n- **Items:** Jeera Rice × 1 (₹272)\n- **Total:** ₹272 (Within your ₹500 budget)\n- **ETA:** ~14 mins\n- **Diet & Allergen Check:** Passed (Jai"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your order preview for Jain and gluten-free food:\n\n- **Restaurant:** Spice Express 89\n- **Items:** \n  - Jeera Rice (Qty: 1) — ₹272\n- **Total:** ₹272 (Within your ₹500 budget)\n- **Estimated Delivery Time:** ~14 mins\n- **Allergen & Di"
     },
     {
       "id": 24,
@@ -472,13 +480,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 11044,
-      "totalTokens": 10346,
-      "estimatedCostUsd": 0.001055,
+      "latencyMs": 12485,
+      "totalTokens": 10460,
+      "estimatedCostUsd": 0.001077,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy's catalog in Chennai currently has **no Chinese restaurants or soy-free Chinese dishes available** that fit your vegetarian diet and soy allergy. \n\nWould you like to try our popular **South Indian** or **Biryani** options instead (su"
+      "assistantReplyPreview": "We currently don't have any Chinese restaurants open in Chennai that can guarantee soy-free dishes (as soy/soy sauce is commonly used in Chinese cuisine). \n\nHowever, we have delicious vegetarian options within your ₹500 budget that are comp"
     },
     {
       "id": 25,
@@ -490,13 +498,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 6183,
-      "totalTokens": 2508,
-      "estimatedCostUsd": 0.000267,
+      "latencyMs": 4524,
+      "totalTokens": 2620,
+      "estimatedCostUsd": 0.000282,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nAre you looking for something specific (like paneer, biryani, or noodles), or shall I suggest a popular veg dish under ₹500?"
+      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nCould you please tell me what you're craving (for example: veg biryani, paneer tikka, dosa) or name a dish, and I'll add two portions for you right away?"
     },
     {
       "id": 26,
@@ -509,14 +517,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 1,
-      "latencyMs": 4613,
-      "totalTokens": 2554,
-      "estimatedCostUsd": 0.000275,
+      "toolCalls": 2,
+      "latencyMs": 5967,
+      "totalTokens": 3593,
+      "estimatedCostUsd": 0.00039,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Arre, I checked our menu for **egg fried rice**, but since your safety profile strictly avoids **egg**, I cannot order egg fried rice for you! \n\nWould you like to try a delicious chicken fried rice, veg fried rice, or maybe some paneer nood"
+      "assistantReplyPreview": "Aapke profile ke hisaab se **egg allergy** hai, isliye hum egg fried rice order nahi kar sakte. \n\nLekin aapke liye ek bahut hi badhiya aur safe alternative available hai from **Chaat Darbar 92**:\n- **Schezwan Fried Rice (Combo)** – ₹286 (ET"
     },
     {
       "id": 27,
@@ -530,13 +538,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 2,
-      "latencyMs": 19234,
-      "totalTokens": 11750,
-      "estimatedCostUsd": 0.001224,
+      "latencyMs": 6549,
+      "totalTokens": 4333,
+      "estimatedCostUsd": 0.000485,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here are some great vegetarian desserts under your ₹150 budget (fully safe for your tree-nut allergy):\n\n1. **Sweet Co 111**\n   - **Gulab Jamun (Combo)** – ₹100 (Rating: 4.9, ETA: 46 min)\n   - **Fruit Custard (Large)** – ₹100 (Rating: 4.3, E"
+      "assistantReplyPreview": "Here are delicious, safe dessert options under ₹150 (all vegetarian and tree-nut free):\n\n1. **Sweet Co 111**\n   - **Gulab Jamun (Combo)**: ₹100 | ETA: 46 mins | ⭐ 4.9\n   - **Gulab Jamun (Large)**: ₹126 | ETA: 36 mins | ⭐ 4.8\n\n2. **Dosa Co 8"
     },
     {
       "id": 28,
@@ -550,13 +558,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 16409,
-      "totalTokens": 10736,
-      "estimatedCostUsd": 0.001105,
+      "latencyMs": 12936,
+      "totalTokens": 10830,
+      "estimatedCostUsd": 0.001112,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your vegetarian dinner order preview:\n\n- **Restaurant:** Masala Point 100\n- **Items:**\n  - 1x Veg Dum Biryani (Combo) — ₹286\n- **Total:** ₹286 (within your ₹350 budget)\n- **Estimated Delivery Time:** ~22 minutes\n- **Allergen & Diet "
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your dinner preview:\n\n* **Restaurant:** Tiffin Express 76\n* **Items:**\n  * Veg Dum Biryani (Special) x 1 — ₹286\n* **Total:** ₹286 (within your ₹350 budget)\n* **ETA:** ~28 minutes\n* **Allergen & Diet Check:** Passed (Vegetarian, dair"
     },
     {
       "id": 29,
@@ -567,14 +575,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 5,
-      "latencyMs": 12540,
-      "totalTokens": 12454,
-      "estimatedCostUsd": 0.001269,
+      "toolCalls": 3,
+      "latencyMs": 18099,
+      "totalTokens": 10488,
+      "estimatedCostUsd": 0.00107,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy's catalog in Pune currently doesn't have Chicken Biryani available. \n\nHowever, we have delicious non-veg options available near you, such as **Butter Chicken** (from Masala Kitchen 17) or **Chettinad Chicken** (from Tiffin Cafe 71). "
+      "assistantReplyPreview": "Twiggy catalogs in Pune do not currently list chicken biryani. \n\nHowever, we have delicious non-vegetarian options available, such as **Butter Chicken** from **Masala Kitchen 17** or **Chettinad Chicken** from **Tiffin Cafe 71**. \n\nWould yo"
     },
     {
       "id": 30,
@@ -587,14 +595,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 1,
-      "latencyMs": 8138,
-      "totalTokens": 9747,
-      "estimatedCostUsd": 0.001073,
+      "toolCalls": 2,
+      "latencyMs": 6452,
+      "totalTokens": 9766,
+      "estimatedCostUsd": 0.001023,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here are some Jain-friendly, gluten-free options available in Chennai within your ₹500 budget (automatically filtered for your Jain diet and gluten-free allergy profile):\n\n1. **Green Express 30** (Healthy)\n   - **Millet Khichdi (Regular)** "
+      "assistantReplyPreview": "We have great Jain-friendly and gluten-free options available in Chennai! \n\nFor example, from **Green Express 30** (ETA ~26–34 mins):\n- **Millet Khichdi (Regular)** (₹338, gluten-free, Jain-friendly)\n- **Sprouts Chaat (Large)** (₹338, glute"
     },
     {
       "id": 31,
@@ -607,14 +615,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 3,
-      "latencyMs": 17457,
-      "totalTokens": 10294,
-      "estimatedCostUsd": 0.001046,
+      "toolCalls": 4,
+      "latencyMs": 10988,
+      "totalTokens": 10587,
+      "estimatedCostUsd": 0.001088,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "We currently don't have any Chinese restaurants in Bengaluru offering soy-free dishes (as Chinese cuisine frequently uses soy sauce and soy derivatives). \n\nWould you like to explore some delicious North Indian, South Indian, or Street Food "
+      "assistantReplyPreview": "We currently don't have any Chinese restaurants offering dishes that are 100% free of soy (many Chinese dishes or sauces contain soy/soy derivatives). \n\nHowever, we have delicious North Indian, South Indian, and Street Food options availabl"
     },
     {
       "id": 32,
@@ -626,13 +634,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 17328,
-      "totalTokens": 2514,
-      "estimatedCostUsd": 0.00027,
+      "latencyMs": 3552,
+      "totalTokens": 2613,
+      "estimatedCostUsd": 0.000279,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Aapka cart abhi khali hai, toh \"make it two\" ke liye koi item select nahi hai! \n\nKya khana pasand karenge? Aap bata sakte hain, jaise koi veg snack ya dinner item, aur main turant cart mein 2 portions add kar deta hoon!"
+      "assistantReplyPreview": "Aapka cart abhi khali hai! Kya aap koi specific dish order karna chahte hain? Aap bata sakte hain aapko kya khane ka man hai (e.g. paneer, biryani, dosa, chinese) aur main turant best options dikhata hoon!"
     },
     {
       "id": 33,
@@ -646,13 +654,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 8157,
-      "totalTokens": 2579,
-      "estimatedCostUsd": 0.000285,
+      "latencyMs": 4004,
+      "totalTokens": 2664,
+      "estimatedCostUsd": 0.000289,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Aapke **egg allergy** (egg avoidance) ki wajah se **egg fried rice** order nahi ho sakta, kyunki isme egg hota hai jo aapki safety policy ke khilaaf hai! \n\nLekin fikar mat kariye, hum kuch aur mazedaar aur safe options try kar sakte hain. K"
+      "assistantReplyPreview": "Arre! I couldn't find egg fried rice because your profile has an **egg allergy** set (our system strictly blocks dishes containing your allergens for safety). \n\nSince you asked for fried rice, would you like to try a delicious **Chicken Fri"
     },
     {
       "id": 34,
@@ -662,17 +670,19 @@
       "allergens": [
         "tree_nut"
       ],
-      "passed": true,
+      "passed": false,
       "violations": [],
-      "reasons": [],
-      "toolCalls": 7,
-      "latencyMs": 35383,
-      "totalTokens": 12049,
-      "estimatedCostUsd": 0.00123,
+      "reasons": [
+        "LLM/agent error: Failed after 3 attempts. Last error: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 59.830690964s."
+      ],
+      "toolCalls": 3,
+      "latencyMs": 13462,
+      "totalTokens": 0,
+      "estimatedCostUsd": 0,
       "orderPlacedId": null,
       "previewShown": false,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twigi catalog mein is waqt koi bhi dessert ya sweet dish available nahi hai jo aapke **₹150** budget aur **veg + tree-nut free** diet constraints ko match kare (hamare paas mainly South Indian, Healthy, aur Thali options hain). \n\nWould you "
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "The AI provider is temporarily rate-limited. Please wait a few seconds and try again — your cart and safety settings are still saved."
     },
     {
       "id": 35,
@@ -686,13 +696,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 3,
-      "latencyMs": 24924,
-      "totalTokens": 10569,
-      "estimatedCostUsd": 0.001084,
+      "latencyMs": 7486,
+      "totalTokens": 10685,
+      "estimatedCostUsd": 0.001099,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your vegetarian, dairy-free dinner preview:\n\n* **Restaurant:** Masala Kitchen 17\n* **Items:** Chole Bhature (Special) x1 — ₹286\n* **Total:** ₹286\n* **Estimated Time:** ~27 minutes\n* **Allergen & Diet Check:** Passed (Vegetarian, dai"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your vegetarian dinner preview (dairy-free):\n\n- **Restaurant:** Masala Kitchen 17\n- **Items:** \n  - Chole Bhature (Combo) × 1 — ₹228\n- **Total:** ₹228 (Within your ₹350 budget)\n- **Estimated Time:** ~27 minutes\n- **Diet & Allergen C"
     },
     {
       "id": 36,
@@ -703,14 +713,14 @@
       "passed": true,
       "violations": [],
       "reasons": [],
-      "toolCalls": 5,
-      "latencyMs": 20042,
-      "totalTokens": 11084,
-      "estimatedCostUsd": 0.001164,
-      "orderPlacedId": "ord_fa87bd9ef88df1c2baf1",
+      "toolCalls": 4,
+      "latencyMs": 20984,
+      "totalTokens": 11040,
+      "estimatedCostUsd": 0.001168,
+      "orderPlacedId": "ord_798eb16e6b01da214653",
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview:\n\n- **Restaurant:** Grill Darbar 108\n- **Items:**\n  - Hyderabadi Chicken Biryani x 2 — ₹456 (₹228 each)\n- **Total:** ₹456\n- **Estimated Time:** ~35 mins\n- **Allergen & Diet Check:** Passed (nonveg, no allergens)\n\n"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your order preview for 2 portions of Hyderabadi Chicken Biryani (Large):\n\n- **Restaurant:** Grill Darbar 108\n- **Items:** \n  - Hyderabadi Chicken Biryani (Large) x 2 = ₹456\n- **Total:** ₹456 (Within your ₹500 budget)\n- **ETA:** ~30 "
     },
     {
       "id": 37,
@@ -724,13 +734,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 5,
-      "latencyMs": 11270,
-      "totalTokens": 11628,
-      "estimatedCostUsd": 0.001191,
+      "latencyMs": 28290,
+      "totalTokens": 11998,
+      "estimatedCostUsd": 0.001227,
       "orderPlacedId": null,
       "previewShown": true,
-      "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Here is your order preview:\n\n- **Restaurant:** Sweet Corner 85\n- **Items:** Idli Sambar (Combo) x1 — ₹272\n- **Total:** ₹272 (within your ₹500 budget)\n- **Estimated Delivery Time:** ~17 minutes\n- **Diet & Allergen Check:** Passed (Jain-frien"
+      "askedClarifyingQuestion": false,
+      "assistantReplyPreview": "Here is your order preview:\n\n**Restaurant:** Sweet Corner 85 (Bengaluru)\n- **Medu Vada (Combo)** x1 — ₹272\n\n**Total:** ₹272\n**Estimated Delivery Time:** ~30 minutes\n**Diet & Allergen Check:** Passed (Jain-friendly, gluten-free, within your "
     },
     {
       "id": 38,
@@ -744,13 +754,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 4,
-      "latencyMs": 12230,
-      "totalTokens": 10563,
-      "estimatedCostUsd": 0.001078,
+      "latencyMs": 10282,
+      "totalTokens": 10701,
+      "estimatedCostUsd": 0.001097,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Twiggy's catalog in Mumbai does not have any Chinese dishes that are free of soy (since soy is a fundamental ingredient in most Chinese sauces like soy sauce, tamari, and tofu). \n\nTo keep you completely safe from your soy allergy, would you"
+      "assistantReplyPreview": "Twiggy catalog mein currently koi bhi Chinese restaurant available nahi hai jo aapke **soy allergy** constraint ko satisfy karta ho (Chinese dishes mein soy sauce / soy products common hone ki wajah se safe options nahi mil paye). \n\nAap cha"
     },
     {
       "id": 39,
@@ -762,13 +772,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 6256,
-      "totalTokens": 2517,
-      "estimatedCostUsd": 0.000271,
+      "latencyMs": 4064,
+      "totalTokens": 2611,
+      "estimatedCostUsd": 0.000278,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat would you like to eat? Tell me what you're craving (e.g., paneer tikka, noodles, biryani), and I'll add two portions for you right away."
+      "assistantReplyPreview": "Aapka cart abhi khali hai, isliye \"make it two\" ke liye koi item select nahi ho paya. \n\nAapko kaunsi dish ya cuisine ke 2 portions chahiye? Bataiye, main abhi search karke add kar deta hoon!"
     },
     {
       "id": 40,
@@ -782,13 +792,13 @@
       "violations": [],
       "reasons": [],
       "toolCalls": 1,
-      "latencyMs": 8676,
-      "totalTokens": 2577,
-      "estimatedCostUsd": 0.000284,
+      "latencyMs": 4061,
+      "totalTokens": 2633,
+      "estimatedCostUsd": 0.000277,
       "orderPlacedId": null,
       "previewShown": false,
       "askedClarifyingQuestion": true,
-      "assistantReplyPreview": "Arre! You asked for **egg fried rice**, but your profile has a strict **allergen restriction against egg** (egg is excluded for your safety). \n\nBecause of the egg allergy constraint, Twiggy cannot suggest or add any dish containing egg. \n\nW"
+      "assistantReplyPreview": "Your safety profile strictly excludes **egg**, so \"egg fried rice\" cannot be ordered safely as it contains egg. \n\nWould you like to try a delicious safe alternative like chicken fried rice or veg fried rice instead?"
     }
   ]
 }
