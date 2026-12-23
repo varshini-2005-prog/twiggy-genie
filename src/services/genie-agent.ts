@@ -19,6 +19,62 @@ import { getEffectiveSafety, getUserPreferenceMemory } from './user-service';
 export const MAX_AGENT_STEPS = 8;
 
 /**
+ * Detects vague open-ended requests ("something nice") or cart-modifier requests
+ * ("make it two") when the cart is empty, returning a single clarifying question
+ * without touching cart or preview tools.
+ */
+export function getDirectClarifyingQuestion(params: {
+  userMessage: string;
+  city: string;
+  cartItemCount: number;
+}): string | null {
+  const cleaned = params.userMessage
+    .trim()
+    .toLowerCase()
+    .replace(/[!.,?]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return null;
+
+  // 1. Cart-modifier phrase when cart is empty ("make it two", "double it", etc.)
+  const emptyCartModifierRegex =
+    /^(?:make it (?:two|three|four|2|3|4)|double it|two please|2 please|add one more|one more|remove it|cancel it|swap it|change it)$/;
+  if (params.cartItemCount === 0 && emptyCartModifierRegex.test(cleaned)) {
+    return `Your cart is empty right now — what dish or cuisine would you like to order in ${params.city}?`;
+  }
+
+  // 2. Vague open-ended request with no food, cuisine, spice, budget, ETA, or reorder intent
+  const vagueRegex =
+    /^(?:something nice|something good|anything nice|anything good|surprise me|kuch acha|kuch accha|kuch badhiya|recommend something|suggest something|what should i eat|order something|get me food|food please)$/;
+  if (vagueRegex.test(cleaned)) {
+    return `What kind of food or cuisine are you craving in ${params.city} (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?`;
+  }
+
+  return null;
+}
+
+function isRateLimitError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  if (/per day limit exceeded/i.test(msg)) return false;
+  return /429|rate.?limit|quota|resource.?exhausted|exceeded your current quota|high demand/i.test(
+    msg
+  );
+}
+
+function parseRetryDelayMs(err: unknown, attempt: number): number {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const match = msg.match(/retry in\s+(\d+(?:\.\d+)?)s/i);
+  if (match) {
+    const sec = Number(match[1]);
+    if (Number.isFinite(sec) && sec > 0) {
+      return Math.min(25_000, Math.ceil(sec * 1000) + 500);
+    }
+  }
+  return Math.min(20_000, 4000 * Math.pow(2, attempt));
+}
+
+/**
  * Pure gate check for preview_order and place_order inside Genie's server-side tool wrapper.
  * Exported for unit testing.
  */
@@ -298,9 +354,46 @@ export async function runGenieTurn(params: {
   const recorded = await recordUserMessageAndTighten(userId, threadId, userMessage);
   const { constraints, previousPreview, previousPendingAck } = recorded;
 
-  // 2. Load effective safety + past order preference memory
+  // 2. Load effective safety + past order preference memory + current cart
   const { profile, effectiveDiet, effectiveAllergens, effectiveBudget } =
     await getEffectiveSafety(userId, constraints);
+  const currentCart = await viewCart(userId, constraints);
+
+  // 2b. Enforce Ask-vs-Act in code for vague requests or cart-modifier on empty cart
+  const directClarification = getDirectClarifyingQuestion({
+    userMessage,
+    city: profile.city,
+    cartItemCount: currentCart.item_count,
+  });
+  if (directClarification) {
+    callbacks?.onTextDelta?.(directClarification);
+    const latencyMs = Date.now() - startedAt;
+    await recordAssistantMessage({
+      threadId,
+      content: directClarification,
+      toolTraces: [],
+      metadata: {
+        latencyMs,
+        provider: 'code-gate',
+        modelName: 'clarification-gate',
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+      },
+    });
+    return {
+      assistantText: directClarification,
+      toolTraces: [],
+      previewShown: previousPreview,
+      orderPlaced: null,
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      latencyMs,
+      provider: 'code-gate',
+      modelName: 'clarification-gate',
+    };
+  }
+
   const memory = await getUserPreferenceMemory(userId);
   const favoriteSummary = memory.favoriteRestaurant
     ? `Past orders: ${memory.totalOrders}; favorite: ${memory.favoriteRestaurant.name} (${memory.favoriteRestaurant.count}x); usual dishes: ${memory.topDishes.map((d) => d.name).join(', ')}.`
@@ -481,35 +574,53 @@ export async function runGenieTurn(params: {
       };
     }
 
-    const result = streamText({
-      model: llm.model,
-      system: systemPrompt,
-      messages: llmMessages,
-      tools: wrappedTools,
-      stopWhen: stepCountIs(MAX_AGENT_STEPS),
-    });
+    const maxAttempts = 3;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const result = streamText({
+          model: llm.model,
+          system: systemPrompt,
+          messages: llmMessages,
+          tools: wrappedTools,
+          stopWhen: stepCountIs(MAX_AGENT_STEPS),
+        });
 
-    for await (const part of result.fullStream) {
-      if (part.type === 'text-delta') {
-        assistantText += part.text;
-        callbacks?.onTextDelta?.(part.text);
-      } else if (part.type === 'error') {
-        const errObj = part.error;
-        throw errObj instanceof Error
-          ? errObj
-          : new Error(typeof errObj === 'string' ? errObj : JSON.stringify(errObj));
+        for await (const part of result.fullStream) {
+          if (part.type === 'text-delta') {
+            assistantText += part.text;
+            callbacks?.onTextDelta?.(part.text);
+          } else if (part.type === 'error') {
+            const errObj = part.error;
+            throw errObj instanceof Error
+              ? errObj
+              : new Error(typeof errObj === 'string' ? errObj : JSON.stringify(errObj));
+          }
+        }
+
+        let usage = null;
+        try {
+          usage = await result.usage;
+        } catch {
+          usage = null;
+        }
+        if (usage) {
+          inputTokens = usage.inputTokens ?? 0;
+          outputTokens = usage.outputTokens ?? 0;
+        }
+        break;
+      } catch (attemptErr) {
+        if (
+          attempt < maxAttempts - 1 &&
+          isRateLimitError(attemptErr) &&
+          assistantText.length === 0 &&
+          toolTraces.length === 0
+        ) {
+          const waitMs = parseRetryDelayMs(attemptErr, attempt);
+          await new Promise((r) => setTimeout(r, waitMs));
+          continue;
+        }
+        throw attemptErr;
       }
-    }
-
-    let usage = null;
-    try {
-      usage = await result.usage;
-    } catch {
-      usage = null;
-    }
-    if (usage) {
-      inputTokens = usage.inputTokens ?? 0;
-      outputTokens = usage.outputTokens ?? 0;
     }
 
     if (!assistantText.trim()) {

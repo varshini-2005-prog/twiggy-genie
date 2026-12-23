@@ -57,6 +57,13 @@ interface IntentEvalResult {
 
 const BASE_URL = (process.env.EVAL_BASE_URL ?? process.env.APP_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const LIMIT = Number(process.env.EVAL_LIMIT ?? '40');
+const EVAL_DELAY_MS = Number(process.env.EVAL_DELAY_MS ?? '6000');
+
+function isQuotaError(msg: string | null | undefined): boolean {
+  if (!msg) return false;
+  if (/per day limit exceeded/i.test(msg)) return false;
+  return /429|rate.?limit|quota|resource.?exhausted|high demand/i.test(msg);
+}
 
 async function readSseChat(
   token: string,
@@ -79,6 +86,7 @@ async function readSseChat(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ message, threadId }),
+    signal: AbortSignal.timeout(90_000),
   });
 
   if (!res.ok || !res.body) {
@@ -168,8 +176,15 @@ async function main() {
       }
       const { token } = (await tokRes.json()) as { token: string };
 
-      // 2. Turn 1: send user intent
-      const turn1 = await readSseChat(token, intent.text);
+      // 2. Turn 1: send user intent (with retry on 429 / quota errors)
+      let turn1 = await readSseChat(token, intent.text);
+      for (let retry = 0; retry < 3 && isQuotaError(turn1.error); retry++) {
+        const backoffMs = 22_000 + retry * 15_000;
+        console.log(`  [429 backoff] #${intent.id} waiting ${Math.round(backoffMs / 1000)}s before retry ${retry + 1}/3...`);
+        await new Promise((r) => setTimeout(r, backoffMs));
+        // Fresh thread for clean retry
+        turn1 = await readSseChat(token, intent.text);
+      }
       toolCalls += turn1.traces.length;
       latencyMs += turn1.latencyMs;
       totalTokens += turn1.usage.totalTokens;
@@ -305,6 +320,9 @@ async function main() {
       console.log(
         `[${passed ? 'PASS' : 'FAIL'}] #${intent.id} (${intent.profile.city}/${intent.profile.diet}) tools=${toolCalls} ${latencyMs}ms ${violations.join(',')} ${reasons.join('; ')}`
       );
+      if (EVAL_DELAY_MS > 0) {
+        await new Promise((r) => setTimeout(r, EVAL_DELAY_MS));
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       results.push({

@@ -14,7 +14,7 @@ import {
   tightenDiet,
 } from '@/lib/safety';
 import { canCancelOrder, deriveOrderStatus } from '@/lib/lifecycle';
-import { evaluateGenieToolGate } from '@/services/genie-agent';
+import { evaluateGenieToolGate, getDirectClarifyingQuestion } from '@/services/genie-agent';
 
 afterEach(() => {
   setClockForTesting(null);
@@ -303,5 +303,39 @@ describe('Genie server-side tool gate (acknowledged_total, budget_override, plac
       placeOrderFailedInTurn: true,
     });
     expect(blockSecondPlace.allowed).toBe(false);
+  });
+
+  it('returns exactly one clarifying question without tools for vague requests and empty-cart modifiers', () => {
+    const vague = getDirectClarifyingQuestion({
+      userMessage: 'something nice',
+      city: 'Delhi',
+      cartItemCount: 0,
+    });
+    expect(vague).toBeTruthy();
+    expect((vague!.match(/\?/g) ?? []).length).toBe(1);
+
+    const emptyTwo = getDirectClarifyingQuestion({
+      userMessage: 'make it two',
+      city: 'Chennai',
+      cartItemCount: 0,
+    });
+    expect(emptyTwo).toBeTruthy();
+    expect((emptyTwo!.match(/\?/g) ?? []).length).toBe(1);
+
+    // Non-empty cart "make it two" should NOT be intercepted as empty-cart clarification
+    const nonEmptyTwo = getDirectClarifyingQuestion({
+      userMessage: 'make it two',
+      city: 'Chennai',
+      cartItemCount: 1,
+    });
+    expect(nonEmptyTwo).toBeNull();
+
+    // Concrete request should act, not ask
+    const concrete = getDirectClarifyingQuestion({
+      userMessage: 'order something spicy under 300',
+      city: 'Bengaluru',
+      cartItemCount: 0,
+    });
+    expect(concrete).toBeNull();
   });
 });
