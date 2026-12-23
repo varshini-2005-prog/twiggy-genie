@@ -560,8 +560,12 @@ export async function runGenieTurn(params: {
               }
             }
             if (name === 'place_order' && typeof p.order_id === 'string') {
-              orderPlaced = p;
-              callbacks?.onOrderPlaced?.(p);
+              const usedCid =
+                input && typeof input === 'object' && typeof (input as Record<string, unknown>).confirmation_id === 'string'
+                  ? ((input as Record<string, unknown>).confirmation_id as string)
+                  : previousPreview?.confirmationId ?? null;
+              orderPlaced = usedCid ? { ...p, confirmation_id: usedCid } : p;
+              callbacks?.onOrderPlaced?.(orderPlaced);
             }
             if (name === 'add_to_cart' || name === 'view_cart' || name === 'place_order') {
               const updatedCart = await viewCart(userId, constraints).catch(() => null);

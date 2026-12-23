@@ -17,7 +17,14 @@ import {
   getUserPreferenceMemory,
   updateUserProfile,
 } from '@/services/user-service';
-import { isPreviewConfirmable, type PreviewCardData } from '@/components/OrderPreviewCard';
+import {
+  isPreviewConfirmable,
+  isPreviewConfirmed,
+  type PreviewCardData,
+} from '@/components/OrderPreviewCard';
+import { createThread } from '@/services/thread-service';
+import { GET as getThreadMessagesRoute } from '@/app/api/threads/[id]/messages/route';
+import { createApiToken } from '@/lib/auth';
 import {
   addGroupOrderItem,
   createGroupOrder,
@@ -415,5 +422,37 @@ describe('Auth isolation & service-layer guardrails (real Postgres)', () => {
     expect(hvPreview.status).toBe('needs_high_value_ack');
     expect(hvPreview.confirmation_id).toBeNull();
     expect(isPreviewConfirmable(hvPreview as PreviewCardData)).toBe(false);
+  });
+
+  it('marks a preview confirmed only if an order was placed with its own confirmation_id, including after reload', async () => {
+    const user = await createUserWithProfile({
+      email: 'per-preview-confirm@test.local',
+      password: 'Password123!',
+      city: 'Bengaluru',
+      diet: 'veg',
+      defaultBudget: 3000,
+    });
+    const token = await createApiToken(user.userId, 'test');
+    const thread = await createThread(user.userId, 'Two previews');
+
+    // Preview 1 -> place order 1
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 1, mode: 'set' });
+    const preview1 = await previewOrder(user.userId, { budget_override: false }, null, thread.id);
+    await placeOrder(user.userId, preview1.confirmation_id!);
+
+    // Preview 2 in the same thread (NOT placed yet)
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 2, mode: 'set' });
+    const preview2 = await previewOrder(user.userId, { budget_override: false }, null, thread.id);
+
+    // Simulate page reload via GET /api/threads/[id]/messages
+    const req = new Request(`http://localhost:3000/api/threads/${thread.id}/messages`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const res = await getThreadMessagesRoute(req, { params: Promise.resolve({ id: thread.id }) });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { confirmedPreviewIds: string[] };
+
+    expect(isPreviewConfirmed(preview1 as PreviewCardData, body.confirmedPreviewIds)).toBe(true);
+    expect(isPreviewConfirmed(preview2 as PreviewCardData, body.confirmedPreviewIds)).toBe(false);
   });
 });

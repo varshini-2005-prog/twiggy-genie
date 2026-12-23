@@ -25,7 +25,11 @@ import { AuthScreen } from './AuthScreen';
 import { CartPanel, type CartData } from './CartPanel';
 import { ToolTraceList, type ToolTrace } from './ToolTraceList';
 import { OrderTrackerCard } from './OrderTrackerCard';
-import { OrderPreviewCard, type PreviewCardData } from './OrderPreviewCard';
+import {
+  OrderPreviewCard,
+  isPreviewConfirmed,
+  type PreviewCardData,
+} from './OrderPreviewCard';
 
 interface Profile {
   userId: string;
@@ -79,6 +83,7 @@ export function GenieApp() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [cart, setCart] = useState<CartData | null>(null);
   const [activeOrderIds, setActiveOrderIds] = useState<string[]>([]);
+  const [confirmedPreviewIds, setConfirmedPreviewIds] = useState<string[]>([]);
 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -141,6 +146,7 @@ export function GenieApp() {
         })
       );
       setMessages(loaded);
+      setConfirmedPreviewIds(data.confirmedPreviewIds ?? []);
       const lastOrderId = data.thread?.constraints?.lastActiveOrderId;
       if (lastOrderId) {
         setActiveOrderIds((prev) => (prev.includes(lastOrderId) ? prev : [...prev, lastOrderId]));
@@ -229,6 +235,7 @@ export function GenieApp() {
     setActiveThreadId(null);
     setMessages([]);
     setActiveOrderIds([]);
+    setConfirmedPreviewIds([]);
     setMobileThreadsOpen(false);
     loadCart(null);
   };
@@ -319,6 +326,13 @@ export function GenieApp() {
             );
           } else if (eventName === 'order_placed' && typeof payload.order_id === 'string') {
             const orderId = payload.order_id;
+            const placedCid =
+              typeof payload.confirmation_id === 'string' ? payload.confirmation_id : null;
+            if (placedCid) {
+              setConfirmedPreviewIds((prev) =>
+                prev.includes(placedCid) ? prev : [...prev, placedCid]
+              );
+            }
             setActiveOrderIds((prev) => (prev.includes(orderId) ? prev : [...prev, orderId]));
             setMessages((prev) =>
               prev.map((m) => (m.id === tempAssistantId ? { ...m, orderId } : m))
@@ -619,7 +633,7 @@ export function GenieApp() {
                       <OrderPreviewCard
                         preview={m.preview}
                         disabled={sending}
-                        alreadyConfirmed={activeOrderIds.length > 0}
+                        alreadyConfirmed={isPreviewConfirmed(m.preview, confirmedPreviewIds)}
                         onConfirm={() => sendMessage('yes')}
                       />
                     )}

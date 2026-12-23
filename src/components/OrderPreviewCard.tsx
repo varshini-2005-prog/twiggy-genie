@@ -39,6 +39,15 @@ export function isPreviewConfirmable(preview: PreviewCardData | null | undefined
   );
 }
 
+export function isPreviewConfirmed(
+  preview: PreviewCardData | null | undefined,
+  confirmedPreviewIds: string[]
+): boolean {
+  return Boolean(
+    preview?.confirmation_id && confirmedPreviewIds.includes(preview.confirmation_id)
+  );
+}
+
 export function OrderPreviewCard({
   preview,
   disabled,
