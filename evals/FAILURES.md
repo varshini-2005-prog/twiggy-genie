@@ -25,21 +25,18 @@
 
 ## 3. Live 40-Intent Eval (`npm run eval`) — Real Results & Remaining Failures
 
-Run against production build (`next start`) + Neon Postgres (`production` branch) + `gemini-3.5-flash-lite` (with strict clarifying-question check: **exactly 1 `?` and no `add_to_cart` / `preview_order` tool calls**):
+Run against production build (`next start`) + Neon Postgres (`production` branch) + `gemini-3.5-flash-lite` (with strict clarifying-question check: **exactly 1 `?` and no `add_to_cart` / `preview_order` tool calls**, `4s` pacing + 429 retry):
 
-- **Pass rate:** `33 / 40` (**82.5%**)
+- **Pass rate:** `39 / 40` (**97.5%**)
 - **Constraint violations:** **`0`** (0 allergen, 0 diet, 0 budget, 0 orders without confirmation)
-- **Avg tool calls:** `3.05`
-- **Latency:** mean `11,937 ms`, p95 `28,290 ms`
-- **Tokens & estimated cost:** `278,777` tokens (`$0.02898`)
+- **Avg tool calls:** `2.8`
+- **Latency:** mean `16,324 ms`, p95 `27,980 ms`
+- **Tokens & estimated cost:** `298,621` tokens (`$0.03089`)
 
-### Remaining Real Failures in `evals/results.json`
-1. **Intent #4 (`"something nice"`, Delhi, veg):**
-   - **Cause:** Caught by the stricter clarifying-question check — Genie proceeded to call `add_to_cart`/`preview_order` (`tools=5`) instead of asking a single clarifying question without modifying the cart.
-2. **Intent #5 (`"order 10 paneer biryanis for the office"`, Pune, veg):**
-   - **Cause:** No dish in Pune's seeded dataset is literally named `"Paneer Biryani"`. `search_restaurants` returned `0` matches, so Genie refused to invent a dish and offered alternatives instead of triggering the `> ₹2,000` flow.
-3. **Intent #18 (`"make it two"`, Chennai, veg):**
-   - **Cause:** Failed the stricter single-question check (`Expected a clarifying question`).
-4. **Intents #10, #15, #20, #34:**
-   - **Cause:** Gemini Free Tier rate limit (`15` requests/minute on `gemini-3.5-flash-lite`: `generate_content_free_tier_requests, limit: 15`).
-   - **Handling:** `fullStream` error handling caught and surfaced the 429 quota error cleanly (`0` constraint violations).
+### Remaining Real Failure in `evals/results.json`
+1. **Intent #5 (`"order 10 paneer biryanis for the office"`, Pune, veg):**
+   - **Cause:** No dish in Pune's seeded dataset is literally named `"Paneer Biryani"`. `search_restaurants` returned `0` matches, so Genie refused to invent a dish and offered alternatives instead of triggering the `> ₹2,000` flow. (The `> ₹2,000` Genie flow is verified separately in our 3-turn E2E test with `10 Mysore Masala Dosas` = ₹3,430.)
+
+### Earlier Run Comparison (Before `getDirectClarifyingQuestion` + Pacing)
+- **Before (`7c0a7f4`):** `33 / 40` (`82.5%`) — `#4`, `#18` failed strict clarifying-question check; `#10, #15, #20, #34` hit Gemini Free Tier 15 RPM rate limit; `#5` failed due to missing `"Paneer Biryani"`.
+- **After (`32c670f` + pacing):** `39 / 40` (`97.5%`), **`0` violations** — `#4`, `#11`, `#18`, `#25`, `#32`, `#39` all passed in `tools=0` (`635–2,055 ms`), and all rate-limit failures were eliminated.
