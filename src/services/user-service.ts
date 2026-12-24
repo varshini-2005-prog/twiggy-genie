@@ -62,6 +62,9 @@ export async function createUserWithProfile(params: {
   password: string;
   name?: string;
   city?: string;
+  addressText?: string;
+  lat?: number;
+  lng?: number;
   diet?: DietType;
   allergens?: string[];
   defaultBudget?: number;
@@ -98,12 +101,16 @@ export async function createUserWithProfile(params: {
   });
 
   const allergens = normalizeAllergenList(params.allergens ?? []);
+  const finalAddress = params.addressText?.trim() || `${center.city} City Centre`;
+  const finalLat = params.lat ?? center.lat;
+  const finalLng = params.lng ?? center.lng;
+
   await db.insert(schema.profiles).values({
     userId,
-    addressText: `${center.city} City Centre`,
+    addressText: finalAddress,
     city: center.city,
-    lat: center.lat,
-    lng: center.lng,
+    lat: finalLat,
+    lng: finalLng,
     diet: params.diet ?? 'veg',
     allergens,
     defaultBudget: params.defaultBudget ?? 500,
@@ -121,8 +128,9 @@ export async function createUserWithProfile(params: {
     email: normalizedEmail,
     name: params.name?.trim() || normalizedEmail.split('@')[0],
     city: center.city,
-    lat: center.lat,
-    lng: center.lng,
+    addressText: finalAddress,
+    lat: finalLat,
+    lng: finalLng,
     diet: params.diet ?? 'veg',
     allergens,
     defaultBudget: params.defaultBudget ?? 500,

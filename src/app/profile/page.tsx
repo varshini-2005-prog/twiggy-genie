@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Key, Copy, Check, Loader2, Shield } from 'lucide-react';
+import { ArrowLeft, Key, Copy, Check, Loader2, Shield, MapPin } from 'lucide-react';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
 const DIETS = ['veg', 'jain', 'eggetarian', 'nonveg'] as const;
@@ -15,6 +15,7 @@ export default function ProfilePage() {
   const [city, setCity] = useState('Bengaluru');
   const [lat, setLat] = useState(12.97);
   const [lng, setLng] = useState(77.59);
+  const [locating, setLocating] = useState(false);
   const [diet, setDiet] = useState<(typeof DIETS)[number]>('veg');
   const [allergens, setAllergens] = useState<string[]>([]);
   const [defaultBudget, setDefaultBudget] = useState(500);
@@ -50,6 +51,33 @@ export default function ProfilePage() {
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
+  };
+
+  const useCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setError('Browser geolocation is not supported.');
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nextLat = Number(pos.coords.latitude.toFixed(6));
+        const nextLng = Number(pos.coords.longitude.toFixed(6));
+        setLat(nextLat);
+        setLng(nextLng);
+        if (!addressText.trim() || addressText.endsWith('City Centre')) {
+          setAddressText(`My Location (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)})`);
+        }
+        setStatus(`Captured your GPS coordinates (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)}). Click Save profile to apply.`);
+        setLocating(false);
+      },
+      (err) => {
+        setError(err.message || 'Location permission denied.');
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -150,7 +178,18 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Address</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-stone-600">Address</label>
+                  <button
+                    type="button"
+                    disabled={locating}
+                    onClick={useCurrentLocation}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 disabled:opacity-50"
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    {locating ? 'Locating…' : 'Use my current location'}
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={addressText}

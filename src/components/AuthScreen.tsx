@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Utensils, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
+import { Utensils, ShieldCheck, Sparkles, Loader2, MapPin } from 'lucide-react';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
 const DIETS = ['veg', 'jain', 'eggetarian', 'nonveg'] as const;
@@ -13,6 +13,11 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [city, setCity] = useState('Bengaluru');
+  const [addressText, setAddressText] = useState('');
+  const [lat, setLat] = useState<number | undefined>(undefined);
+  const [lng, setLng] = useState<number | undefined>(undefined);
+  const [locating, setLocating] = useState(false);
+  const [locationHint, setLocationHint] = useState<string | null>(null);
   const [diet, setDiet] = useState<(typeof DIETS)[number]>('veg');
   const [allergens, setAllergens] = useState<string[]>([]);
   const [budget, setBudget] = useState(500);
@@ -21,6 +26,33 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
+  };
+
+  const useCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationHint('Browser geolocation is not supported.');
+      return;
+    }
+    setLocating(true);
+    setLocationHint(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nextLat = Number(pos.coords.latitude.toFixed(6));
+        const nextLng = Number(pos.coords.longitude.toFixed(6));
+        setLat(nextLat);
+        setLng(nextLng);
+        if (!addressText.trim()) {
+          setAddressText(`My Location (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)})`);
+        }
+        setLocationHint(`Captured GPS: ${nextLat.toFixed(4)}, ${nextLng.toFixed(4)}`);
+        setLocating(false);
+      },
+      (err) => {
+        setLocationHint(err.message || 'Location permission denied.');
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,7 +64,18 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       const payload =
         mode === 'login'
           ? { email, password }
-          : { email, password, name: name || undefined, city, diet, allergens, defaultBudget: budget };
+          : {
+              email,
+              password,
+              name: name || undefined,
+              city,
+              addressText: addressText.trim() || undefined,
+              lat,
+              lng,
+              diet,
+              allergens,
+              defaultBudget: budget,
+            };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -182,6 +225,33 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-stone-600">
+                      Delivery address / personal location
+                    </label>
+                    <button
+                      type="button"
+                      disabled={locating}
+                      onClick={useCurrentLocation}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-600 hover:text-orange-700 disabled:opacity-50"
+                    >
+                      <MapPin className="h-3 w-3" />
+                      {locating ? 'Locating…' : 'Use my location'}
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={addressText}
+                    onChange={(e) => setAddressText(e.target.value)}
+                    placeholder={`e.g. Indiranagar, ${city} (optional)`}
+                    className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                  />
+                  {locationHint && (
+                    <p className="mt-1 text-[11px] text-emerald-700">{locationHint}</p>
+                  )}
                 </div>
 
                 <div>
