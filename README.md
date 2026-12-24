@@ -8,8 +8,9 @@ Safe, conversational food ordering across 6 Indian cities (**Bengaluru, Mumbai, 
 
 ## Live URL
 
-- **Production deployment:** _Pending Vercel login & Neon `DATABASE_URL` + LLM API key_
-- **MCP endpoint:** `<LIVE_URL>/mcp`
+- **Production deployment:** https://twiggy-genie-ivory-beta.vercel.app
+- **MCP endpoint:** `https://twiggy-genie-ivory-beta.vercel.app/mcp`
+- **GitHub repository:** https://github.com/varshini-2005-prog/twiggy-genie
 
 ## Local Setup
 
@@ -65,7 +66,7 @@ Add request header: `Authorization: Bearer twg_YOUR_TOKEN`.
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://<YOUR_LIVE_URL>/mcp",
+      "url": "https://twiggy-genie-ivory-beta.vercel.app/mcp",
       "headers": {
         "Authorization": "Bearer twg_YOUR_TOKEN"
       }
@@ -81,7 +82,7 @@ Add request header: `Authorization: Bearer twg_YOUR_TOKEN`.
   "mcpServers": {
     "twiggy-genie": {
       "type": "http",
-      "url": "https://<YOUR_LIVE_URL>/mcp",
+      "url": "https://twiggy-genie-ivory-beta.vercel.app/mcp",
       "headers": {
         "Authorization": "Bearer twg_YOUR_TOKEN"
       }
