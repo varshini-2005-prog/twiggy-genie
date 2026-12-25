@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, ilike, isNull, sql } from 'drizzle-orm';
 import { getDb, schema } from '@/db';
 import type { OrderItemSnapshot, OrderStatus, ThreadConstraints } from '@/db/schema';
-import { getNow, getRestaurantOpenStatus } from '@/lib/clock';
+import { getNextOpeningTimeIst, getNow, getRestaurantOpenStatus } from '@/lib/clock';
 import {
   CONFIRMATION_TTL_MS,
   HIGH_VALUE_THRESHOLD,
@@ -104,6 +104,8 @@ export async function searchRestaurants(
       dish_count: 0,
       restaurants: [],
       dishes: [],
+      reason_code: 'NOT_FOUND',
+      blocking_reason: note,
       note,
     };
   }
@@ -114,6 +116,13 @@ export async function searchRestaurants(
   });
 
   if (openFiltered.length === 0) {
+    const candidateHours = matchedRestaurants
+      .filter((r) => r.isOpen)
+      .map((r) => r.openHours);
+    const nextOpeningIst = getNextOpeningTimeIst(candidateHours, now);
+    const note = nextOpeningIst
+      ? `All matching restaurants in ${city} are currently closed. Next opening time is ${nextOpeningIst}. Do NOT offer to relax price or ETA limits because no restaurants are open.`
+      : `All matching restaurants in ${city} are currently closed (marked closed by operator). Do NOT offer to relax price or ETA limits.`;
     return {
       city,
       applied_diet: effectiveDiet,
@@ -122,7 +131,10 @@ export async function searchRestaurants(
       dish_count: 0,
       restaurants: [],
       dishes: [],
-      note: 'Matching restaurants exist, but all of them are currently closed.',
+      reason_code: 'ALL_CLOSED',
+      next_opening_ist: nextOpeningIst,
+      blocking_reason: `All matching restaurants in ${city} are currently closed.`,
+      note,
     };
   }
 
@@ -155,6 +167,13 @@ export async function searchRestaurants(
   const dishesByRestaurant = new Map<string, SearchRestaurantsOutput['dishes']>();
   const flatDishes: SearchRestaurantsOutput['dishes'] = [];
 
+  let safeCount = 0;
+  let afterQueryCount = 0;
+  let afterSpiceCount = 0;
+  let afterPriceCount = 0;
+  let minSafePrice = Infinity;
+  let minSafeEta = Infinity;
+
   for (const dish of allDishes) {
     const rest = restaurantMap.get(dish.restaurantId);
     if (!rest) continue;
@@ -173,12 +192,15 @@ export async function searchRestaurants(
       effectiveAllergens
     );
     if (!safety.safe) continue;
-
     if (input.veg && dish.vegType !== 'veg') continue;
+    safeCount++;
+
     if (dishQuery && !dish.name.toLowerCase().includes(dishQuery)) continue;
+    afterQueryCount++;
+
     if (input.min_spice !== undefined && dish.spiceLevel < input.min_spice) continue;
     if (input.max_spice !== undefined && dish.spiceLevel > input.max_spice) continue;
-    if (input.max_price !== undefined && dish.price > input.max_price) continue;
+    afterSpiceCount++;
 
     const eta = calculateDishEta(
       dish.prepMinutes,
@@ -187,6 +209,13 @@ export async function searchRestaurants(
       profile.lat,
       profile.lng
     );
+
+    if (dish.price < minSafePrice) minSafePrice = dish.price;
+    if (eta.etaMinutes < minSafeEta) minSafeEta = eta.etaMinutes;
+
+    if (input.max_price !== undefined && dish.price > input.max_price) continue;
+    afterPriceCount++;
+
     if (input.max_eta !== undefined && eta.etaMinutes > input.max_eta) continue;
 
     const entry = {
@@ -237,6 +266,40 @@ export async function searchRestaurants(
 
   const limitedDishes = flatDishes.slice(0, 25);
 
+  let noMatchInfo:
+    | {
+        reason_code: 'NO_DISHES_MATCH_FILTERS';
+        blocking_reason: string;
+        note: string;
+      }
+    | undefined;
+
+  if (restaurantsOut.length === 0) {
+    let blockingReason = 'No dishes matched your filters.';
+    let relaxHint = '';
+    if (safeCount === 0) {
+      blockingReason = `Open restaurants exist in ${city}, but no dishes meet your diet (${effectiveDiet}) and allergen rules (${effectiveAllergens.join(', ') || 'none'}).`;
+      relaxHint = 'NEVER relax diet or allergens; offer a safe alternative cuisine or dish.';
+    } else if (afterQueryCount === 0 && dishQuery) {
+      blockingReason = `Open restaurants exist in ${city}, but no safe dish matches "${input.dish_query}".`;
+      relaxHint = 'Offer the closest safe dish without relaxing diet or allergens.';
+    } else if (afterSpiceCount === 0) {
+      blockingReason = `Open restaurants exist in ${city}, but no safe dishes match your spice level filter.`;
+      relaxHint = 'Offer to relax the spice level limit.';
+    } else if (afterPriceCount === 0 && input.max_price !== undefined) {
+      blockingReason = `Open restaurants exist in ${city}, but no safe dishes are under ₹${input.max_price} (lowest safe option starts at ₹${Number.isFinite(minSafePrice) ? minSafePrice : '?'}).`;
+      relaxHint = `Offer to relax the price limit (e.g. up to ₹${Number.isFinite(minSafePrice) ? minSafePrice : input.max_price + 100}).`;
+    } else if (input.max_eta !== undefined) {
+      blockingReason = `Open restaurants exist in ${city}, but none can deliver within ${input.max_eta} minutes (fastest safe option is ~${Number.isFinite(minSafeEta) ? minSafeEta : '?'} min).`;
+      relaxHint = `Offer to relax the ETA limit (e.g. up to ${Number.isFinite(minSafeEta) ? minSafeEta : input.max_eta + 15} min).`;
+    }
+    noMatchInfo = {
+      reason_code: 'NO_DISHES_MATCH_FILTERS',
+      blocking_reason: blockingReason,
+      note: `${blockingReason} ${relaxHint}`.trim(),
+    };
+  }
+
   return {
     city,
     applied_diet: effectiveDiet,
@@ -245,11 +308,7 @@ export async function searchRestaurants(
     dish_count: flatDishes.length,
     restaurants: restaurantsOut,
     dishes: limitedDishes,
-    ...(restaurantsOut.length === 0
-      ? {
-          note: 'No dishes satisfied all active filters (including diet, allergen safety, budget, ETA, and open status). Tell the user which constraint blocked results and offer the closest safe alternative without relaxing diet or allergens.',
-        }
-      : {}),
+    ...(noMatchInfo ?? {}),
   };
 }
 
@@ -766,28 +825,81 @@ export async function previewOrder(
     lng: profile.lng,
   };
 
-  // High-value guardrail (> ₹2,000): first preview returns needs_high_value_ack with NO confirmation_id
-  if (total > HIGH_VALUE_THRESHOLD && input.acknowledged_total !== total) {
-    return {
-      status: 'needs_high_value_ack',
-      confirmation_id: null,
-      expires_at: null,
-      restaurant_id: rest.id,
-      restaurant_name: rest.name,
-      items: cart.items,
-      total,
-      eta_minutes: cart.eta_minutes ?? 0,
-      address: { address_text: addressSnapshot.addressText, city: addressSnapshot.city },
-      budget_limit: budgetLimit,
-      over_budget: overBudget,
-      high_value_threshold: HIGH_VALUE_THRESHOLD,
-      allergen_check: {
-        passed: true,
-        diet: effectiveDiet,
-        allergens: effectiveAllergens,
-      },
-      message: `This order is ₹${total}, which is above ₹${HIGH_VALUE_THRESHOLD}. Ask the user to explicitly confirm the exact total of ₹${total}, then call preview_order again with acknowledged_total=${total}${overBudget ? ' and budget_override=true' : ''}.`,
-    };
+  const itemsSnapshot: OrderItemSnapshot[] = cart.items.map((i) => ({
+    dish_id: i.dish_id,
+    name: i.name,
+    unit_price: i.unit_price,
+    quantity: i.quantity,
+    line_total: i.line_total,
+    prep_minutes: i.prep_minutes,
+    veg_type: i.veg_type,
+    jain_friendly: i.jain_friendly,
+    allergens: i.allergens,
+    spice_level: i.spice_level,
+  }));
+
+  const cartHash = computeCartHash({
+    userId,
+    restaurantId: rest.id,
+    items: itemsSnapshot,
+    total,
+    address: addressSnapshot,
+  });
+
+  // High-value guardrail (> ₹2,000): only accept acknowledged_total if an earlier needs_high_value_ack
+  // response was recorded for the SAME user, cartHash, and total.
+  if (total > HIGH_VALUE_THRESHOLD) {
+    const existingAck = await db
+      .select()
+      .from(schema.highValueAcks)
+      .where(
+        and(
+          eq(schema.highValueAcks.userId, userId),
+          eq(schema.highValueAcks.cartHash, cartHash),
+          eq(schema.highValueAcks.total, total),
+          isNull(schema.highValueAcks.consumedAt)
+        )
+      )
+      .limit(1);
+
+    const hasValidPriorAck = input.acknowledged_total === total && existingAck.length > 0;
+
+    if (!hasValidPriorAck) {
+      if (existingAck.length === 0) {
+        await db.insert(schema.highValueAcks).values({
+          id: generateId('hvack'),
+          userId,
+          cartHash,
+          total,
+        });
+      }
+      return {
+        status: 'needs_high_value_ack',
+        confirmation_id: null,
+        expires_at: null,
+        restaurant_id: rest.id,
+        restaurant_name: rest.name,
+        items: cart.items,
+        total,
+        eta_minutes: cart.eta_minutes ?? 0,
+        address: { address_text: addressSnapshot.addressText, city: addressSnapshot.city },
+        budget_limit: budgetLimit,
+        over_budget: overBudget,
+        high_value_threshold: HIGH_VALUE_THRESHOLD,
+        allergen_check: {
+          passed: true,
+          diet: effectiveDiet,
+          allergens: effectiveAllergens,
+        },
+        message: `This order is ₹${total}, which is above ₹${HIGH_VALUE_THRESHOLD}. Ask the user to explicitly confirm the exact total of ₹${total}, then call preview_order again with acknowledged_total=${total}${overBudget ? ' and budget_override=true' : ''}.`,
+      };
+    }
+
+    // Consume the recorded high-value ack atomically
+    await db
+      .update(schema.highValueAcks)
+      .set({ consumedAt: now })
+      .where(eq(schema.highValueAcks.id, existingAck[0].id));
   }
 
   // Budget guardrail: over budget requires explicit override
@@ -813,27 +925,6 @@ export async function previewOrder(
       message: `Cart total ₹${total} exceeds your budget limit of ₹${budgetLimit}. Ask the user if they want to lower quantities/swap items OR explicitly override their budget, then call preview_order with budget_override=true.`,
     };
   }
-
-  const itemsSnapshot: OrderItemSnapshot[] = cart.items.map((i) => ({
-    dish_id: i.dish_id,
-    name: i.name,
-    unit_price: i.unit_price,
-    quantity: i.quantity,
-    line_total: i.line_total,
-    prep_minutes: i.prep_minutes,
-    veg_type: i.veg_type,
-    jain_friendly: i.jain_friendly,
-    allergens: i.allergens,
-    spice_level: i.spice_level,
-  }));
-
-  const cartHash = computeCartHash({
-    userId,
-    restaurantId: rest.id,
-    items: itemsSnapshot,
-    total,
-    address: addressSnapshot,
-  });
 
   const confirmationId = generateConfirmationId();
   const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS);

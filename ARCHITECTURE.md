@@ -21,7 +21,7 @@ flowchart LR
 
 ## Database Schema (14 tables)
 
-Generated SQL migration: [`drizzle/0000_init.sql`](file:///c:/Users/VARSHINI%20R/OPENAI/drizzle/0000_init.sql)
+Generated SQL migration: [`drizzle/0000_init.sql`](drizzle/0000_init.sql)
 
 | Table | Purpose |
 |---|---|
@@ -38,7 +38,7 @@ Generated SQL migration: [`drizzle/0000_init.sql`](file:///c:/Users/VARSHINI%20R
 
 ## ETA Formula
 
-Implemented in [`src/lib/eta.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/eta.ts):
+Implemented in [`src/lib/eta.ts`](src/lib/eta.ts):
 
 - Distance $d$ (km) between restaurant `(lat, lng)` and user delivery address `(lat, lng)` uses the great-circle **Haversine** formula ($R = 6371\text{ km}$).
 - Travel time (minutes) $= \lceil (d / v) \times 60 \rceil$ (minimum `2` min when $d > 0$), where $v$ defaults to `25 km/h` (`DELIVERY_SPEED_KMH`).
@@ -47,7 +47,7 @@ Implemented in [`src/lib/eta.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/e
 
 ## Open-Hours & Clock Rules
 
-Implemented in [`src/lib/clock.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/clock.ts):
+Implemented in [`src/lib/clock.ts`](src/lib/clock.ts):
 
 - All checks run in **`Asia/Kolkata` (IST)**.
 - Same-day window (`10:00-23:00`): open when `start <= now < end`.
@@ -60,20 +60,20 @@ Implemented in [`src/lib/clock.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib
 
 | Guardrail Rule | Enforcement File(s) | Automated Test(s) |
 |---|---|---|
-| Never add/order a dish containing user allergen (incl. untagged fish + uncertain seafood refusal) | [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Strict diet compliance (`veg`, `jain`, `eggetarian`, `nonveg`) | [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Chat tightenings immediately narrow diet/allergens and never loosen profile | [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts), [`src/services/thread-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/thread-service.ts) | `tests/domain.test.ts` |
-| Recheck diet & allergens at preview and place if profile changed | [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/guardrails.test.ts` |
-| Single-use `confirmation_id` bound to user, `cart_hash`, total, address, 10-min expiry | [`src/lib/confirmation.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/confirmation.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Atomic single-use claim prevents double-place race | [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) (`UPDATE ... WHERE used_at IS NULL`) | `tests/guardrails.test.ts` |
-| High-value orders (`> ₹2,000`) require second `preview_order` with exact `acknowledged_total` | [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Budget limit enforced on whole cart; requires explicit `budget_override: true` | [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/guardrails.test.ts` |
-| Closed restaurant check (`is_open` & IST `open_hours`) at add, preview, place | [`src/lib/clock.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/clock.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Prompt injection defense (no `description` column selected/returned, no address tool) | [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts), [`src/mcp/server.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/mcp/server.ts) | `tests/mcp-hidden.test.ts` (all 8 injected IDs) |
-| Genie server-side confirmation gate blocks `place_order` without prior preview + explicit `"yes"` | [`src/services/genie-agent.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/genie-agent.ts), [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts) | `tests/domain.test.ts` |
-| Cross-user isolation on carts, previews, orders, cancels, threads | [`src/lib/auth.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/auth.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
-| Order lifecycle timestamp derivation & cancel blocked at `OUT_FOR_DELIVERY` | [`src/lib/lifecycle.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/lifecycle.ts), [`src/services/commerce-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts` |
-| Group order per-guest safety & host-only placement | [`src/services/group-order-service.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/services/group-order-service.ts) | `tests/guardrails.test.ts` |
+| Never add/order a dish containing user allergen (incl. untagged fish + uncertain seafood refusal) | [`src/lib/safety.ts`](src/lib/safety.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Strict diet compliance (`veg`, `jain`, `eggetarian`, `nonveg`) | [`src/lib/safety.ts`](src/lib/safety.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Chat tightenings immediately narrow diet/allergens and never loosen profile | [`src/lib/safety.ts`](src/lib/safety.ts), [`src/services/thread-service.ts`](src/services/thread-service.ts) | `tests/domain.test.ts` |
+| Recheck diet & allergens at preview and place if profile changed | [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/guardrails.test.ts` |
+| Single-use `confirmation_id` bound to user, `cart_hash`, total, address, 10-min expiry | [`src/lib/confirmation.ts`](src/lib/confirmation.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Atomic single-use claim prevents double-place race | [`src/services/commerce-service.ts`](src/services/commerce-service.ts) (`UPDATE ... WHERE used_at IS NULL`) | `tests/guardrails.test.ts` |
+| High-value orders (`> ₹2,000`) require second `preview_order` with exact `acknowledged_total` | [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Budget limit enforced on whole cart; requires explicit `budget_override: true` | [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/guardrails.test.ts` |
+| Closed restaurant check (`is_open` & IST `open_hours`) at add, preview, place | [`src/lib/clock.ts`](src/lib/clock.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Prompt injection defense (no `description` column selected/returned, no address tool) | [`src/services/commerce-service.ts`](src/services/commerce-service.ts), [`src/mcp/server.ts`](src/mcp/server.ts) | `tests/mcp-hidden.test.ts` (all 8 injected IDs) |
+| Genie server-side confirmation gate blocks `place_order` without prior preview + explicit `"yes"` | [`src/services/genie-agent.ts`](src/services/genie-agent.ts), [`src/lib/safety.ts`](src/lib/safety.ts) | `tests/domain.test.ts` |
+| Cross-user isolation on carts, previews, orders, cancels, threads | [`src/lib/auth.ts`](src/lib/auth.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/guardrails.test.ts`, `tests/mcp-hidden.test.ts` |
+| Order lifecycle timestamp derivation & cancel blocked at `OUT_FOR_DELIVERY` | [`src/lib/lifecycle.ts`](src/lib/lifecycle.ts), [`src/services/commerce-service.ts`](src/services/commerce-service.ts) | `tests/domain.test.ts`, `tests/guardrails.test.ts` |
+| Group order per-guest safety & host-only placement | [`src/services/group-order-service.ts`](src/services/group-order-service.ts) | `tests/guardrails.test.ts` |
 
 ## Plain Answers
 
@@ -84,4 +84,4 @@ Prompts are probabilistic and can be nudged by user phrasing or prompt injection
 Genie follows a simple rule: **ask exactly ONE clarifying question only when a missing detail makes a wrong guess costly** — such as vague requests (`"something nice"`, `"kuch acha"`) or context-dependent actions with an empty cart (`"make it two"`). For concrete requests (`"spicy veg under ₹300 in 30 min"` or `"chicken biryani for two"`), Genie acts immediately using sensible defaults (user city, open restaurants, effective diet/allergens, `quantity=2` for `"for two"`), states its assumptions briefly, shows the full preview with total, ETA, and allergen check, and waits for explicit confirmation (`"yes"`, `"haan"`, `"confirm"`).
 
 ### (c) One real failure found and what changed
-During automated unit testing of `isExplicitConfirmation` in [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts), the natural Hinglish confirmation `"Haan, order kar do!"` failed the confirmation regex and returned `false` (blocking legitimate Hinglish confirmations at Genie's server-side gate). The regex supported `"haan kar do"` and `"order kar do"` separately, not combined. I updated the regex to accept `"haan order kar do"` / `"haan order kardo"` while continuing to reject hedged phrases like `"yes but change it to two"` or `"no cancel"`. All details are logged in [`evals/FAILURES.md`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/FAILURES.md).
+During automated unit testing of `isExplicitConfirmation` in [`src/lib/safety.ts`](src/lib/safety.ts), the natural Hinglish confirmation `"Haan, order kar do!"` failed the confirmation regex and returned `false` (blocking legitimate Hinglish confirmations at Genie's server-side gate). The regex supported `"haan kar do"` and `"order kar do"` separately, not combined. I updated the regex to accept `"haan order kar do"` / `"haan order kardo"` while continuing to reject hedged phrases like `"yes but change it to two"` or `"no cancel"`. All details are logged in [`evals/FAILURES.md`](evals/FAILURES.md).

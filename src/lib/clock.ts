@@ -112,3 +112,43 @@ export function formatIstTime(date: Date = getNow()): string {
     hour12: true,
   }).format(date);
 }
+
+function formatMinutesAsIst(minutesSinceMidnight: number): string {
+  const m = ((minutesSinceMidnight % 1440) + 1440) % 1440;
+  const h24 = Math.floor(m / 60);
+  const min = m % 60;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(min).padStart(2, '0')} ${period} IST`;
+}
+
+/**
+ * Given a list of open_hours strings (e.g. ["10:00-23:00", "18:00-02:00"]),
+ * returns the earliest upcoming opening time in IST relative to `now`.
+ */
+export function getNextOpeningTimeIst(
+  openHoursList: string[],
+  now: Date = getNow()
+): string | null {
+  if (openHoursList.length === 0) return null;
+  const cur = getIstMinutesSinceMidnight(now);
+  let bestDiff = Infinity;
+  let bestStart = -1;
+
+  for (const oh of openHoursList) {
+    const parts = oh.split('-');
+    if (parts.length !== 2) continue;
+    try {
+      const start = parseHm(parts[0]);
+      const diff = start > cur ? start - cur : 1440 - cur + start;
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestStart = start;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return bestStart >= 0 ? formatMinutesAsIst(bestStart) : null;
+}

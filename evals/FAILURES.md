@@ -6,7 +6,7 @@
 - **Input:** `"Haan, order kar do!"`
 - **Before:** `isExplicitConfirmation("Haan, order kar do!")` returned `false` (`27/28` tests passing). Genie's server-side confirmation gate in `src/services/genie-agent.ts` would have blocked legitimate Hinglish confirmations combining `"haan"` + `"order kar do"`.
 - **Root cause:** The confirmation regex in `src/lib/safety.ts` matched `"haan kar do"` and `"order kar do"` separately, omitting `"haan order kar do"` / `"haan order kardo"`.
-- **Fix:** Extended the regex in [`src/lib/safety.ts`](file:///c:/Users/VARSHINI%20R/OPENAI/src/lib/safety.ts) to accept `haan order kar do`, `haan order kardo`, and `haan kardo` while still rejecting hedged/modified replies (`but`, `change`, `swap`, `wait`, `nahi`, `no`, `cancel`, etc.).
+- **Fix:** Extended the regex in [`src/lib/safety.ts`](src/lib/safety.ts) to accept `haan order kar do`, `haan order kardo`, and `haan kardo` while still rejecting hedged/modified replies (`but`, `change`, `swap`, `wait`, `nahi`, `no`, `cancel`, etc.).
 - **After:** Re-ran `npm test` → **`28/28` passing** (`100%`).
 
 ---

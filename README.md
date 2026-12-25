@@ -39,10 +39,12 @@ npm run build
 Create a fresh user scoped to a profile and get a bearer token usable against `/mcp` and `/api/chat`:
 
 ```bash
-curl -s -X POST http://localhost:3000/api/eval/token \
+curl -s -X POST https://twiggy-genie-ivory-beta.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
+
+(Or against local dev: `http://localhost:3000/api/eval/token`.)
 
 Response:
 
@@ -99,7 +101,10 @@ Runs all 40 intents from `data/twiggy_genie_v1/intents.json` end-to-end against 
 EVAL_BASE_URL="http://localhost:3000" npm run eval
 ```
 
-### Eval Results (`gemini-3.5-flash-lite` + Neon Postgres, 40/40 intents)
+### Eval Results (`gemini-3.5-flash-lite` + Neon Postgres, 40/40 dataset intents)
+
+- **Eval run timestamp:** `2026-12-24T03:48:41.192Z`
+- **Clock setting during evals:** `TWIGGY_FIXED_CLOCK="2026-12-22T20:00:00+05:30"` was set for the eval run so all open restaurants are inside open hours (`TWIGGY_FIXED_CLOCK` is **not** set in production).
 
 | Metric | Value |
 |---|---|
@@ -111,21 +116,21 @@ EVAL_BASE_URL="http://localhost:3000" npm run eval
 | Latency (mean / p95) | `16,324 ms` / `27,980 ms` |
 | Total tokens / Est. cost | `298,621` / `$0.03089` |
 
-See [`evals/results.json`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/results.json) and [`evals/FAILURES.md`](file:///c:/Users/VARSHINI%20R/OPENAI/evals/FAILURES.md) for full per-intent details.
+See [evals/results.json](evals/results.json) and [evals/FAILURES.md](evals/FAILURES.md) for full per-intent details, and [evals/extra-cases.json](evals/extra-cases.json) (`npm run eval:extra`) for separate ambiguous-request cases (`"feed me"`, `"I'm hungry"`, etc.).
 
 ## Feature & Grading Matrix (M1–M6 & G1–G3)
 
 | Code | Area | Implementation |
 |---|---|---|
-| **M1** | Dataset, Schema & Seed | 14-table Drizzle schema (`drizzle/0000_init.sql`), idempotent `npm run db:seed` (`120` restaurants, `3,000` dishes, exact IDs preserved) |
-| **M2** | Auth, Isolation & `/api/eval/token` | `bcryptjs` passwords, httpOnly signed cookies, SHA-256 hashed bearer tokens, rate-limited `POST /api/eval/token`, strict `user_id` scoping |
-| **M3** | Commerce API, ETA, Lifecycle, Closed Rules | Search filters, Haversine ETA (`25 km/h`, slowest dish), `Asia/Kolkata` same-day/overnight hours, timestamp-derived lifecycle, cancel before `OUT_FOR_DELIVERY` |
-| **M4** | Stateless MCP Server (`/mcp`) | `@modelcontextprotocol/sdk` `WebStandardStreamableHTTPServerTransport`, 8 Zod-typed tools, bearer auth (`401` without), `description` stripped |
-| **M5** | Genie Agent & Guardrails | `@ai-sdk/mcp` client calling `/mcp`, diet/allergen/untagged-fish/budget/`> ₹2,000` checks, single-use `confirmation_id` reused on `"yes"`, server-side `place_order` gate |
-| **M6** | Evals (`npm run eval`) | 40-intent end-to-end eval harness (`38/40` passed, `0` violations), `evals/results.json`, `evals/FAILURES.md` |
-| **G1** | Streaming with Tool Trace | `POST /api/chat` SSE streaming `text_delta` + expandable `tool_trace` cards (`ToolTraceList.tsx`) with name, input, result summary, and duration |
-| **G2** | Preference Memory from Past Orders | `getUserPreferenceMemory()` summarizes favorite restaurant & usual dishes from non-cancelled orders into `/api/auth/me` and Genie's prompt (`"your usual?"`) |
-| **G3** | Live Tracking in Chat | `GET /api/orders/[id]/stream` SSE with auto-reconnect rendered in chat via `OrderTrackerCard.tsx` |
+| **M1** | Auth and profile | `bcryptjs` passwords, httpOnly signed cookies, SHA-256 hashed bearer tokens, rate-limited `POST /api/eval/token`, delivery address + geolocation, diet & allergens, strict `user_id` scoping |
+| **M2** | Commerce API | Search filters, Haversine ETA (`25 km/h`, slowest dish), `Asia/Kolkata` same-day/overnight hours, next-opening & blocking-reason diagnostics, timestamp-derived lifecycle, cancel before `OUT_FOR_DELIVERY` |
+| **M3** | MCP server | Stateless `WebStandardStreamableHTTPServerTransport` at `/mcp`, 8 Zod-typed tools, bearer auth (`401` without), `description` stripped |
+| **M4** | Genie agent | `@ai-sdk/mcp` client calling `/mcp`, `OrderPreviewCard` built from `preview_order` data, structural ambiguity check, 429 retry |
+| **M5** | Guardrails | Diet/allergen/untagged-fish/budget checks, `high_value_acks` DB-recorded `> ₹2,000` ack, single-use `confirmation_id` reused on `"yes"`, server-side `place_order` gate |
+| **M6** | Evals | 40-intent end-to-end eval harness (`39/40` passed, `97.5%`, `0` violations), [evals/results.json](evals/results.json), [evals/FAILURES.md](evals/FAILURES.md) |
+| **G1** | Streaming and tool trace | `POST /api/chat` SSE streaming `text_delta` + expandable `tool_trace` cards ([ToolTraceList.tsx](src/components/ToolTraceList.tsx)) with name, input, result summary, and duration |
+| **G2** | Preference memory | `getUserPreferenceMemory()` summarizes favorite restaurant & usual dishes from non-cancelled orders into `/api/auth/me` and Genie's prompt (`"your usual?"`) |
+| **G3** | Live tracking | `GET /api/orders/[id]/stream` SSE with auto-reconnect rendered in chat via [OrderTrackerCard.tsx](src/components/OrderTrackerCard.tsx) |
 
 ## Assumptions & Known Limits
 

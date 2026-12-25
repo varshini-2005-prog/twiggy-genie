@@ -1,5 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import {
+  getNextOpeningTimeIst,
   getRestaurantOpenStatus,
   isWithinOpenHours,
   setClockForTesting,
@@ -337,5 +338,24 @@ describe('Genie server-side tool gate (acknowledged_total, budget_override, plac
       cartItemCount: 0,
     });
     expect(concrete).toBeNull();
+
+    // General ambiguous wordings (not in fixed phrase list)
+    for (const phrase of ['feed me', "I'm hungry", 'feeling peckish']) {
+      const q = getDirectClarifyingQuestion({
+        userMessage: phrase,
+        city: 'Mumbai',
+        cartItemCount: 0,
+      });
+      expect(q).toBeTruthy();
+      expect((q!.match(/\?/g) ?? []).length).toBe(1);
+    }
+
+    // Next opening time helper with fixed clocks
+    expect(
+      getNextOpeningTimeIst(['10:00-23:00', '18:00-02:00'], new Date('2026-12-22T09:15:00+05:30'))
+    ).toBe('10:00 AM IST');
+    expect(
+      getNextOpeningTimeIst(['18:00-02:00'], new Date('2026-12-22T15:00:00+05:30'))
+    ).toBe('6:00 PM IST');
   });
 });

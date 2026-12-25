@@ -19,9 +19,12 @@ import { getEffectiveSafety, getUserPreferenceMemory } from './user-service';
 export const MAX_AGENT_STEPS = 8;
 
 /**
- * Detects vague open-ended requests ("something nice") or cart-modifier requests
- * ("make it two") when the cart is empty, returning a single clarifying question
- * without touching cart or preview tools.
+ * Structural ambiguity detector (not just a fixed phrase list):
+ * 1. Cart-modifier-only message when the cart is empty ("make it two", "double it").
+ * 2. Open-ended food/hunger message with NO concrete food, cuisine, restaurant,
+ *    spice, budget, ETA, reorder ("usual"), confirmation, or order-status signal
+ *    (e.g. "feed me", "I'm hungry", "something nice", "kuch acha").
+ * Returns a single clarifying question and touches ZERO cart or preview tools.
  */
 export function getDirectClarifyingQuestion(params: {
   userMessage: string;
@@ -37,18 +40,26 @@ export function getDirectClarifyingQuestion(params: {
 
   if (!cleaned) return null;
 
-  // 1. Cart-modifier phrase when cart is empty ("make it two", "double it", etc.)
-  const emptyCartModifierRegex =
+  // 1. Cart-modifier phrase ("make it two", "double it", etc.)
+  const cartModifierRegex =
     /^(?:make it (?:two|three|four|2|3|4)|double it|two please|2 please|add one more|one more|remove it|cancel it|swap it|change it)$/;
-  if (params.cartItemCount === 0 && emptyCartModifierRegex.test(cleaned)) {
-    return `Your cart is empty right now — what dish or cuisine would you like to order in ${params.city}?`;
+  if (cartModifierRegex.test(cleaned)) {
+    if (params.cartItemCount === 0) {
+      return `Your cart is empty right now — what dish or cuisine would you like to order in ${params.city}?`;
+    }
+    return null; // Non-empty cart: act on the existing cart item
   }
 
-  // 2. Vague open-ended request with no food, cuisine, spice, budget, ETA, or reorder intent
-  const vagueRegex =
-    /^(?:something nice|something good|anything nice|anything good|surprise me|kuch acha|kuch accha|kuch badhiya|recommend something|suggest something|what should i eat|order something|get me food|food please)$/;
-  if (vagueRegex.test(cleaned)) {
-    return `What kind of food or cuisine are you craving in ${params.city} (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?`;
+  // 2. Structural check for concrete ordering signals
+  const hasNumericConstraint = /\b\d+\b/.test(cleaned);
+  const hasConcreteSignal =
+    /\b(biryani|dosa|idli|paneer|chicken|mutton|fish|prawn|egg|dal|roti|naan|curry|rice|noodle|noodles|manchurian|pasta|pizza|burger|sandwich|wrap|roll|salad|soup|dessert|sweet|gulab|kheer|ice cream|cake|tea|coffee|lassi|thali|chaat|samosa|pakora|momos|tikka|masala|korma|vindaloo|tandoori|south indian|north indian|chinese|italian|continental|seafood|street food|healthy|fast food|desserts|spicy|mild|less spicy|light|sweet|jain|veg|vegetarian|eggetarian|nonveg|non-veg|under|below|budget|min|mins|minute|minutes|usual|reorder|again|previous|last order|track|status|cancel|cart|preview|menu|from|house|point|hub|corner|cafe|kitchen|darbar|junction|express|yes|haan|ha|confirm|ok|okay|sure|kardo|kar do|no|nahi|peanut|dairy|gluten|soy|shellfish|nut|nuts|allergy|allergic)\b/.test(
+      cleaned
+    );
+
+  // If no concrete signal and no numeric constraint (and short/ambiguous request like "feed me", "I'm hungry", "something nice")
+  if (!hasNumericConstraint && !hasConcreteSignal && cleaned.split(' ').length <= 8) {
+    return `What kind of dish or cuisine are you in the mood for in ${params.city} (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?`;
   }
 
   return null;

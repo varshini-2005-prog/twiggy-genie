@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-12-25T17:55:20.385Z",
+  "baseUrl": "http://127.0.0.1:3102",
+  "results": [
+    {
+      "id": "extra-1",
+      "text": "feed me",
+      "passed": true,
+      "questionCount": 1,
+      "toolCalls": 0,
+      "reply": "What kind of dish or cuisine are you in the mood for in Bengaluru (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?"
+    },
+    {
+      "id": "extra-2",
+      "text": "I'm hungry",
+      "passed": true,
+      "questionCount": 1,
+      "toolCalls": 0,
+      "reply": "What kind of dish or cuisine are you in the mood for in Mumbai (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?"
+    },
+    {
+      "id": "extra-3",
+      "text": "feeling peckish",
+      "passed": true,
+      "questionCount": 1,
+      "toolCalls": 0,
+      "reply": "What kind of dish or cuisine are you in the mood for in Delhi (for example, dosa, biryani, paneer, or Chinese), and do you have a budget in mind?"
+    },
+    {
+      "id": "extra-4",
+      "text": "make it two",
+      "passed": true,
+      "questionCount": 1,
+      "toolCalls": 0,
+      "reply": "Your cart is empty right now — what dish or cuisine would you like to order in Pune?"
+    }
+  ]
+}

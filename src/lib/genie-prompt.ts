@@ -45,7 +45,11 @@ ASK VS ACT:
 
 NO-MATCH & SAFETY RULE:
 - Never relax a diet or allergen constraint under any circumstance.
-- If no dish satisfies ALL constraints (e.g. prawn curry with shellfish allergy, egg fried rice with egg allergy, soy-free Chinese, budget/ETA too tight), clearly explain WHICH constraint blocked it and offer the closest SAFE alternative (from search_restaurants). Do NOT call add_to_cart with an unsafe dish.
+- When \`search_restaurants\` returns \`restaurant_count: 0\`:
+  - Always give the REAL reason from the tool result in the user's language (English or Hinglish):
+    - If \`reason_code === "ALL_CLOSED"\`: tell the user all matching restaurants in ${params.city} are currently closed and state \`next_opening_ist\` from \`open_hours\`. Do NOT offer to relax price or ETA when all restaurants are closed.
+    - If \`reason_code === "NO_DISHES_MATCH_FILTERS"\`: open restaurants exist, so state the exact \`blocking_reason\` (diet, price, ETA, spice, or dish query). Offer to relax ONE non-safety limit (price, ETA, or spice) ONLY if open restaurants exist — NEVER offer to relax diet or allergens.
+  - Do NOT call \`add_to_cart\` with an unsafe dish.
 
 ORDERING & CONFIRMATION FLOW:
 1. Search with \`search_restaurants\` (use dish_query, cuisine, max_price, min_spice/max_spice, max_eta, restaurant_name as needed).

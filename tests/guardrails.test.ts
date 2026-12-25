@@ -169,13 +169,38 @@ describe('Auth isolation & service-layer guardrails (real Postgres)', () => {
     expect(hvWrong.status).toBe('needs_high_value_ack');
     expect(hvWrong.confirmation_id).toBeNull();
 
-    // Exact acknowledged_total succeeds
+    // Changing cart invalidates prior needs_high_value_ack even if total were passed
+    await addToCart(user.userId, { dish_id: 'D0001', quantity: 11, mode: 'set' });
+    const hvChangedCart = await previewOrder(user.userId, {
+      budget_override: true,
+      acknowledged_total: 11 * 343,
+    });
+    expect(hvChangedCart.status).toBe('needs_high_value_ack');
+    expect(hvChangedCart.confirmation_id).toBeNull();
+
+    // Now that needs_high_value_ack was recorded for qty 11, exact ack succeeds
     const hvOk = await previewOrder(user.userId, {
       budget_override: true,
-      acknowledged_total: hvFirst.total,
+      acknowledged_total: hvChangedCart.total,
     });
     expect(hvOk.status).toBe('ready');
     expect(hvOk.confirmation_id).toBeTruthy();
+
+    // Fresh user passing acknowledged_total on FIRST preview (no prior needs_high_value_ack) is rejected
+    const freshUser = await createUserWithProfile({
+      email: 'hv-bypass@test.local',
+      password: 'Password123!',
+      city: 'Bengaluru',
+      diet: 'veg',
+      defaultBudget: 5000,
+    });
+    await addToCart(freshUser.userId, { dish_id: 'D0001', quantity: 8, mode: 'set' });
+    const bypassAttempt = await previewOrder(freshUser.userId, {
+      budget_override: true,
+      acknowledged_total: 8 * 343,
+    });
+    expect(bypassAttempt.status).toBe('needs_high_value_ack');
+    expect(bypassAttempt.confirmation_id).toBeNull();
   });
 
   it('blocks closed restaurants and enforces single-restaurant cart', async () => {
@@ -454,5 +479,45 @@ describe('Auth isolation & service-layer guardrails (real Postgres)', () => {
 
     expect(isPreviewConfirmed(preview1 as PreviewCardData, body.confirmedPreviewIds)).toBe(true);
     expect(isPreviewConfirmed(preview2 as PreviewCardData, body.confirmedPreviewIds)).toBe(false);
+  });
+
+  it('reports ALL_CLOSED with next_opening_ist at 08:30 IST and NO_DISHES_MATCH_FILTERS with blocking_reason at 20:00 IST', async () => {
+    const user = await createUserWithProfile({
+      email: 'nomatch-clock@test.local',
+      password: 'Password123!',
+      city: 'Bengaluru',
+      diet: 'veg',
+      allergens: ['peanut'],
+      defaultBudget: 500,
+    });
+
+    // At 08:30 IST, all Bengaluru restaurants (10:00-23:00 and 18:00-02:00) are closed
+    setClockForTesting('2026-12-22T08:30:00+05:30');
+    const closedSearch = await searchRestaurants(user.userId, { city: 'Bengaluru' });
+    expect(closedSearch.restaurant_count).toBe(0);
+    expect(closedSearch.reason_code).toBe('ALL_CLOSED');
+    expect(closedSearch.next_opening_ist).toBe('10:00 AM IST');
+    expect(closedSearch.note).toContain('Do NOT offer to relax');
+
+    // At 20:00 IST, open restaurants exist, but max_price=10 blocks all dishes -> offer to relax price (never diet/allergens)
+    setClockForTesting('2026-12-22T20:00:00+05:30');
+    const priceBlocked = await searchRestaurants(user.userId, {
+      city: 'Bengaluru',
+      max_price: 10,
+    });
+    expect(priceBlocked.restaurant_count).toBe(0);
+    expect(priceBlocked.reason_code).toBe('NO_DISHES_MATCH_FILTERS');
+    expect(priceBlocked.blocking_reason).toContain('under ₹10');
+    expect(priceBlocked.note).toContain('relax the price limit');
+
+    // At 20:00 IST, max_eta=1 blocks all dishes -> offer to relax ETA
+    const etaBlocked = await searchRestaurants(user.userId, {
+      city: 'Bengaluru',
+      max_eta: 1,
+    });
+    expect(etaBlocked.restaurant_count).toBe(0);
+    expect(etaBlocked.reason_code).toBe('NO_DISHES_MATCH_FILTERS');
+    expect(etaBlocked.blocking_reason).toContain('within 1 minutes');
+    expect(etaBlocked.note).toContain('relax the ETA limit');
   });
 });

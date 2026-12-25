@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:mcp": "vitest run tests/mcp-hidden.test.ts",
-    "eval": "tsx evals/run.ts"
+    "eval": "tsx evals/run.ts",
+    "eval:extra": "tsx evals/run-extra.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.0",

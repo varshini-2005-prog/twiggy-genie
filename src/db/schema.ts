@@ -166,6 +166,21 @@ export const orderPreviews = pgTable(
   (t) => [index('order_previews_user_idx').on(t.userId)]
 );
 
+export const highValueAcks = pgTable(
+  'high_value_acks',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    cartHash: text('cart_hash').notNull(),
+    total: integer('total').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  },
+  (t) => [index('high_value_acks_user_idx').on(t.userId)]
+);
+
 export type OrderStatus =
   | 'PLACED'
   | 'ACCEPTED'

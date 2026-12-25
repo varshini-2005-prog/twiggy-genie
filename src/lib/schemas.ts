@@ -110,6 +110,9 @@ export const SearchRestaurantsOutputSchema = z.object({
   dish_count: z.number().int(),
   restaurants: z.array(RestaurantSummarySchema),
   dishes: z.array(MatchingDishSchema),
+  reason_code: z.enum(['ALL_CLOSED', 'NO_DISHES_MATCH_FILTERS', 'NOT_FOUND']).optional(),
+  next_opening_ist: z.string().nullable().optional(),
+  blocking_reason: z.string().optional(),
   note: z.string().optional(),
 });
 
