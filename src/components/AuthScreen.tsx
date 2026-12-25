@@ -105,23 +105,39 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
               <Utensils className="h-3.5 w-3.5" /> Twiggy Genie
             </div>
             <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
-              Safe, smart food ordering across 6 Indian cities.
+              Twiggy Genie
             </h1>
             <p className="mt-3 text-sm text-stone-300 leading-relaxed">
-              Ask in English or Hinglish. Genie enforces your diet, allergens, budget, and explicit
-              confirmation in code — over the exact same stateless MCP server used by Claude Desktop
-              and Cursor.
+              Tell us what you&apos;re craving. Ask in English or Hinglish.
             </p>
           </div>
 
           <div className="mt-8 space-y-3 text-xs text-stone-300">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>Service-layer guardrails: allergens (including untagged fish), Jain/veg rules, ₹2,000 high-value confirmation &amp; single-use tokens.</span>
+              <span>Respects your diet and allergies</span>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>Stays mindful of your budget</span>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>Never orders without your &ldquo;yes&rdquo;</span>
             </div>
             <div className="flex items-start gap-2.5">
               <Sparkles className="h-4 w-4 text-orange-400 shrink-0 mt-0.5" />
-              <span>Transparent tool traces, live cart updates, voice ordering, shared group orders, and SSE order tracking.</span>
+              <span>Live order tracking, voice ordering and group orders</span>
+            </div>
+            <div className="pt-2">
+              <a
+                href="https://github.com/varshini-2005-prog/twiggy-genie#connect-claude-desktop-cursor--mcp-inspector"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-stone-400 underline hover:text-orange-300 transition"
+              >
+                Use with Claude or Cursor (MCP)
+              </a>
             </div>
           </div>
         </div>
